@@ -127,8 +127,9 @@ class MTGParser {
     final lignes = <int, Map<String, String>>{};
 
     // Passer à la ligne du header
-    final actualHeader =
-        lines[index + 1].split('\t').map((e) => e.trim()).toList();
+    final actualHeader = _trimTrailingEmptyFields(
+      lines[index + 1].split('\t').map((e) => e.trim()).toList(),
+    );
 
     if (actualHeader.length != header.length) {
       throw FormatException('Header incorrect dans la section $section');
@@ -139,19 +140,24 @@ class MTGParser {
 
     int i = 1;
 
-    while (index < lines.length &&
-        lines[index].trim().isNotEmpty &&
-        !isAnySection(lines[index])) {
-      final values = lines[index].split('\t');
+    while (index < lines.length && !isAnySection(lines[index])) {
+      if (lines[index].trim().isEmpty) {
+        index++;
+        continue;
+      }
 
-      if (values.length != header.length) {
+      final values = _trimTrailingEmptyFields(
+        lines[index].split('\t').map((value) => value.trim()).toList(),
+      );
+
+      if (values.length > header.length) {
         throw FormatException('The number of values does not match the header');
       }
 
       final row = <String, String>{};
 
       for (var j = 0; j < header.length; j++) {
-        row[header[j]] = values[j].trim();
+        row[header[j]] = j < values.length ? values[j] : '';
       }
 
       lignes[i] = row;
@@ -166,20 +172,32 @@ class MTGParser {
   (Map<int, Map<String, String?>>, int) parseMtg(int index) {
     final result = <int, Map<String, String?>>{};
 
-    // L'en-tête se trouve juste après la ligne "MTG:"
-    if (index + 1 >= lines.length) {
+    var headerIndex = index + 1;
+    while (headerIndex < lines.length && lines[headerIndex].trim().isEmpty) {
+      headerIndex++;
+    }
+    if (headerIndex >= lines.length) {
       throw const FormatException('Header MTG manquant');
     }
-    final headers =
-        lines[index + 1].split('\t').map((header) => header.trim()).toList();
-    index += 2; // passer "MTG:" et l'en-tête
+    final headers = _trimTrailingEmptyFields(
+      lines[headerIndex].split('\t').map((header) => header.trim()).toList(),
+    );
+    index = headerIndex + 1;
+    while (index < lines.length && lines[index].trim().isEmpty) {
+      index++;
+    }
 
     var rowNumber = 1;
 
-    while (index < lines.length &&
-        lines[index].trim().isNotEmpty &&
-        !isAnySection(lines[index].trim())) {
-      final values = lines[index].split('\t');
+    while (index < lines.length && !isAnySection(lines[index].trim())) {
+      if (lines[index].trim().isEmpty) {
+        index++;
+        continue;
+      }
+
+      final values = _trimTrailingEmptyFields(
+        lines[index].split('\t').map((value) => value.trim()).toList(),
+      );
       final entityColumn =
           values.indexWhere((value) => value.trim().isNotEmpty);
       if (entityColumn == -1) {
@@ -204,15 +222,14 @@ class MTGParser {
 
       final row = <String, String?>{};
 
-      row['ENTITY-CODE'] = values[entityColumn].trim();
+      row['ENTITY-CODE'] = values[entityColumn];
 
       for (var column = 1; column < headers.length; column++) {
         final name = headers[column];
         if (name.isEmpty) continue;
 
         final valueColumn = column + valueShift;
-        final value =
-            valueColumn < values.length ? values[valueColumn].trim() : '';
+        final value = valueColumn < values.length ? values[valueColumn] : '';
 
         row[name] = value.isEmpty ? null : value;
       }
@@ -223,5 +240,12 @@ class MTGParser {
     }
 
     return (result, index);
+  }
+
+  List<String> _trimTrailingEmptyFields(List<String> fields) {
+    while (fields.isNotEmpty && fields.last.isEmpty) {
+      fields.removeLast();
+    }
+    return fields;
   }
 }
