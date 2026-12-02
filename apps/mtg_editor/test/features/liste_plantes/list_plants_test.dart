@@ -1,4 +1,5 @@
 import 'package:backend_mtg/backend_mtg.dart';
+import 'package:drift/drift.dart'; // pour DatabaseConnection
 import 'package:drift/native.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +15,12 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    database = AppDatabase.forTesting(NativeDatabase.memory());
+    database = AppDatabase.forTesting(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
   });
 
   tearDown(() async {
