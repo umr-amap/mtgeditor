@@ -69,16 +69,16 @@ void main() {
 
     // Étape 1 : Templates -> sélection de l'échelle
     await tester.tap(find.byType(FormBuilderDropdown<String>));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Plante').last);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
 
     final templateContinue = find.descendant(
       of: find.byType(TemplateView),
       matching: find.text('Continuer'),
     );
     await tester.tap(templateContinue);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
 
     // Étape 2 : Propriétés -> saisie du nom
     final nameField = find.descendant(
@@ -93,14 +93,14 @@ void main() {
     );
     await tester.ensureVisible(proprieteContinue);
     await tester.tap(proprieteContinue);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
 
     // Étape 3 : Topologie -> enregistrement
     expect(find.text('Topologie MTG'), findsOneWidget);
     await tester.tap(find.text('Enregistrer la plante'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
 
-    final plants = await database.watchOrganics().first;
+    final plants = await database.select(database.organics).get();
     expect(plants, hasLength(1));
     expect(plants.first.name, 'Monstera');
     expect(backedToPlants, isTrue);

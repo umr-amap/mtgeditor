@@ -69,7 +69,7 @@ void main() {
     expect(ArchiveApp.mapArchive, isEmpty);
     expect(find.text('Ficus'), findsNothing);
 
-    final restored = await database.watchOrganics().first;
+    final restored = await database.select(database.organics).get();
     expect(restored.map((e) => e.name), contains('Ficus'));
   });
 
