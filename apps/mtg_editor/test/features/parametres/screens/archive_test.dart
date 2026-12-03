@@ -85,7 +85,7 @@ void main() {
     expect(ArchiveApp.mapArchive, isEmpty);
     expect(find.text('Monstera'), findsNothing);
 
-    final plants = await database.watchOrganics().first;
+    final plants = await database.select(database.organics).get();
     expect(plants, isEmpty);
   });
 }
