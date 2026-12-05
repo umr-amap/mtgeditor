@@ -7,7 +7,6 @@ import 'package:mtg_editor/features/liste_plantes/widgets/organic_card.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 
 void main() {
-
   Future<void> pumpOrganicCardWidget(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(

@@ -7,8 +7,8 @@ import 'package:network_image_mock/network_image_mock.dart';
 
 void main() {
   testWidgets('affiche la carte et le marqueur à la position initiale', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     const paris = LatLng(48.8566, 2.3522);
 
     await mockNetworkImagesFor(() async {
@@ -24,7 +24,9 @@ void main() {
     expect(find.byIcon(Icons.location_pin), findsOneWidget);
   });
 
-  testWidgets('met à jour le marqueur quand la position change', (tester) async {
+  testWidgets('met à jour le marqueur quand la position change', (
+    tester,
+  ) async {
     const paris = LatLng(48.8566, 2.3522);
     const montpellier = LatLng(43.6108, 3.8767);
 

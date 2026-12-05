@@ -6,9 +6,9 @@ import 'package:network_image_mock/network_image_mock.dart';
 
 void main() {
   Future<void> pumpTemplateView(
-      WidgetTester tester, {
-        required ValueChanged<String> onContinue,
-      }) async {
+    WidgetTester tester, {
+    required ValueChanged<String> onContinue,
+  }) async {
     await mockNetworkImagesFor(() async {
       await tester.pumpWidget(
         MaterialApp(
@@ -20,8 +20,8 @@ void main() {
   }
 
   testWidgets('affiche le formulaire et exige la sélection d\'une échelle', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     String? selectedScale;
     await pumpTemplateView(
       tester,
@@ -35,7 +35,10 @@ void main() {
     await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Vous devez entrer l’échelle en premier.'), findsOneWidget);
+    expect(
+      find.text('Vous devez entrer l’échelle en premier.'),
+      findsOneWidget,
+    );
     expect(selectedScale, isNull);
   });
 

@@ -5,7 +5,9 @@ import 'package:network_image_mock/network_image_mock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mtg_editor/database/app_database.dart';
+import 'package:mtg_editor/features/parametres/screens/archive.dart';
 import 'package:mtg_editor/features/liste_plantes/screens/list_plantes_screen.dart';
+import 'package:mtg_editor/features/parametres/screens/parametre.dart';
 import 'package:mtg_editor/features/parametres/viewmodels/setting_view_model.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,9 +34,7 @@ void main() {
       await tester.pumpWidget(
         ChangeNotifierProvider(
           create: (_) => SettingViewModel(),
-          child: MaterialApp(
-            home: ListPlantesScreen(database: database),
-          ),
+          child: MaterialApp(home: ListPlantesScreen(database: database)),
         ),
       );
       await tester.pumpAndSettle();
@@ -71,6 +71,11 @@ void main() {
 
     expect(find.text('Ficus'), findsOneWidget);
     expect(find.text('Monstera'), findsNothing);
+
+    await tester.tap(find.byTooltip('Effacer la recherche'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ficus'), findsOneWidget);
+    expect(find.text('Monstera'), findsOneWidget);
   });
 
   testWidgets('navigue vers la création puis revient à la liste', (
@@ -86,5 +91,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Templates'), findsNothing);
+  });
+
+  testWidgets('ouvre les paramètres depuis la navigation inférieure', (
+    tester,
+  ) async {
+    await pumpListPlantesScreen(tester);
+
+    await tester.tap(find.text('Paramètres'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EcranSettings), findsOneWidget);
+
+    await tester.tap(find.text('Plantes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aucune plante trouvée'), findsOneWidget);
+  });
+
+  testWidgets('archive une plante supprimée par balayage', (tester) async {
+    ArchiveApp.mapArchive.clear();
+    await database.saveOrganic(
+      name: 'Ficus',
+      species: 'Ficus elastica',
+      mtgTree: MTGTree(),
+    );
+    await pumpListPlantesScreen(tester);
+
+    await tester.drag(find.byType(Dismissible), const Offset(-700, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ficus'), findsNothing);
+    expect(ArchiveApp.mapArchive.values.single.name, 'Ficus');
   });
 }

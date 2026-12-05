@@ -45,8 +45,8 @@ void main() {
   }
 
   testWidgets('affiche la plante archivée avec la date formatée', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     ArchiveApp.mapArchive[DateTime(2026, 3, 15, 9, 5)] = sampleOrganic();
 
     await pumpArchive(tester);
@@ -58,8 +58,8 @@ void main() {
   });
 
   testWidgets('RÉCUPÉRER restaure la plante en base et vide l\'archive', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     ArchiveApp.add(sampleOrganic(name: 'Ficus'));
 
     await pumpArchive(tester);
@@ -74,8 +74,8 @@ void main() {
   });
 
   testWidgets('SUPPRIMER retire la plante de l\'archive sans la restaurer', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     ArchiveApp.add(sampleOrganic(name: 'Monstera'));
 
     await pumpArchive(tester);

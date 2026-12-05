@@ -29,4 +29,46 @@ void main() {
     expect(theme.colorScheme.primary, Colors.white);
     expect(theme.cardTheme.color, MyTheme.darkSurface);
   });
+
+  test('résout les couleurs sélectionnées et non sélectionnées des thèmes', () {
+    final light = MyTheme.light();
+    expect(light.switchTheme.thumbColor!.resolve({}), MyTheme.lightSwitchGrey);
+    expect(
+      light.switchTheme.thumbColor!.resolve({WidgetState.selected}),
+      Colors.white,
+    );
+    expect(light.switchTheme.trackColor!.resolve({}), const Color(0xFFE6E0E9));
+    expect(
+      light.switchTheme.trackColor!.resolve({WidgetState.selected}),
+      MyTheme.darkBackground,
+    );
+    expect(
+      light.switchTheme.trackOutlineColor!.resolve({}),
+      MyTheme.lightSwitchGrey,
+    );
+    expect(
+      light.switchTheme.trackOutlineColor!.resolve({WidgetState.selected}),
+      Colors.transparent,
+    );
+
+    final dark = MyTheme.dark();
+    expect(dark.switchTheme.thumbColor!.resolve({}), const Color(0xFF938F99));
+    expect(
+      dark.switchTheme.thumbColor!.resolve({WidgetState.selected}),
+      Colors.white,
+    );
+    expect(dark.switchTheme.trackColor!.resolve({}), MyTheme.darkSurface);
+    expect(
+      dark.switchTheme.trackColor!.resolve({WidgetState.selected}),
+      MyTheme.darkBackground,
+    );
+    expect(
+      dark.switchTheme.trackOutlineColor!.resolve({}),
+      const Color(0xFF938F99),
+    );
+    expect(
+      dark.switchTheme.trackOutlineColor!.resolve({WidgetState.selected}),
+      MyTheme.darkBorder,
+    );
+  });
 }

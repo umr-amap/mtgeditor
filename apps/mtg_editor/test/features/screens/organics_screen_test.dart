@@ -30,8 +30,8 @@ void main() {
   }
 
   testWidgets('affiche un message quand la bibliothèque est vide', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     await pumpOrganicsScreen(tester);
 
     expect(find.text('Bibliothèque MTG'), findsOneWidget);
@@ -42,8 +42,8 @@ void main() {
   });
 
   testWidgets('crée une nouvelle plante via la boîte de dialogue', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     await pumpOrganicsScreen(tester);
 
     await tester.tap(find.text('Nouvelle plante'));
@@ -54,10 +54,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Le nom est obligatoire.'), findsOneWidget);
 
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Nom'),
-      'Lavande',
-    );
+    await tester.enterText(find.widgetWithText(TextField, 'Nom'), 'Lavande');
     await tester.enterText(
       find.widgetWithText(TextField, 'Espèce'),
       'Lavandula angustifolia',
@@ -70,8 +67,8 @@ void main() {
   });
 
   testWidgets('filtre, ouvre les détails et supprime une plante', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     final tree = MTGTree()..setRoot(MTGNode(id: 'P1'));
     await database.saveOrganic(
       name: 'Ficus',

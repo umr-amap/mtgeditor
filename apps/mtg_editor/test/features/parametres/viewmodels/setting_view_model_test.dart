@@ -6,34 +6,42 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('charge la valeur initiale depuis SharedPreferences et notifie', () async {
-    SharedPreferences.setMockInitialValues({SettingRepository.THEME_KEY: true});
+  test(
+    'charge la valeur initiale depuis SharedPreferences et notifie',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        SettingRepository.THEME_KEY: true,
+      });
 
-    final viewModel = SettingViewModel();
-    var notifications = 0;
-    viewModel.addListener(() => notifications++);
+      final viewModel = SettingViewModel();
+      var notifications = 0;
+      viewModel.addListener(() => notifications++);
 
-    expect(viewModel.isDark, isFalse);
-    await viewModel.getSettings();
+      expect(viewModel.isDark, isFalse);
+      await viewModel.getSettings();
 
-    expect(viewModel.isDark, isTrue);
-    expect(notifications, greaterThanOrEqualTo(1));
-  });
+      expect(viewModel.isDark, isTrue);
+      expect(notifications, greaterThanOrEqualTo(1));
+    },
+  );
 
-  test('modifier isDark notifie les écouteurs et persiste la préférence', () async {
-    SharedPreferences.setMockInitialValues({});
-    final viewModel = SettingViewModel();
-    await viewModel.getSettings();
+  test(
+    'modifier isDark notifie les écouteurs et persiste la préférence',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final viewModel = SettingViewModel();
+      await viewModel.getSettings();
 
-    var notifications = 0;
-    viewModel.addListener(() => notifications++);
+      var notifications = 0;
+      viewModel.addListener(() => notifications++);
 
-    viewModel.isDark = true;
-    
-    expect(viewModel.isDark, isTrue);
-    expect(notifications, 1);
+      viewModel.isDark = true;
 
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool(SettingRepository.THEME_KEY), isTrue);
-  });
+      expect(viewModel.isDark, isTrue);
+      expect(notifications, 1);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(SettingRepository.THEME_KEY), isTrue);
+    },
+  );
 }

@@ -26,9 +26,9 @@ void main() {
   });
 
   Future<void> pumpTabBarScreen(
-      WidgetTester tester, {
-        VoidCallback? onBackToPlants,
-      }) async {
+    WidgetTester tester, {
+    VoidCallback? onBackToPlants,
+  }) async {
     await mockNetworkImagesFor(() async {
       await tester.pumpWidget(
         MaterialApp(
@@ -42,84 +42,174 @@ void main() {
     });
   }
 
-  testWidgets('affiche les 3 onglets et appelle onBackToPlants au clic sur fermer', (
-      tester,
-      ) async {
-    var closed = false;
-    await pumpTabBarScreen(tester, onBackToPlants: () => closed = true);
+  testWidgets(
+    'affiche les 3 onglets et appelle onBackToPlants au clic sur fermer',
+    (tester) async {
+      var closed = false;
+      await pumpTabBarScreen(tester, onBackToPlants: () => closed = true);
 
-    expect(find.text('Templates'), findsOneWidget);
-    expect(find.text('Propriétés'), findsOneWidget);
-    expect(find.text('Topologie'), findsOneWidget);
+      expect(find.text('Templates'), findsOneWidget);
+      expect(find.text('Propriétés'), findsOneWidget);
+      expect(find.text('Topologie'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+
+      expect(closed, isTrue);
+    },
+  );
+
+  testWidgets(
+    'parcourt Templates -> Propriétés -> Topologie et enregistre la plante',
+    (tester) async {
+      var backedToPlants = false;
+      await pumpTabBarScreen(
+        tester,
+        onBackToPlants: () => backedToPlants = true,
+      );
+
+      // Étape 1 : Templates -> sélection de l'échelle
+      await tester.tap(find.byType(FormBuilderDropdown<String>));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Plante').last);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final templateContinue = find.descendant(
+        of: find.byType(TemplateView),
+        matching: find.text('Continuer'),
+      );
+      await tester.tap(templateContinue);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Étape 2 : Propriétés -> saisie du nom
+      final nameField = find.descendant(
+        of: find.byType(ProprieteView),
+        matching: find.widgetWithText(FormBuilderTextField, 'Nom'),
+      );
+      await tester.enterText(nameField, 'Monstera');
+
+      final proprieteContinue = find.descendant(
+        of: find.byType(ProprieteView),
+        matching: find.text('Continuer'),
+      );
+      await tester.ensureVisible(proprieteContinue);
+      await tester.tap(proprieteContinue);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Étape 3 : Topologie -> enregistrement
+      expect(find.text('Topologie MTG'), findsOneWidget);
+      await tester.tap(find.text('Enregistrer la plante'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final plants = await database.select(database.organics).get();
+      expect(plants, hasLength(1));
+      expect(plants.first.name, 'Monstera');
+      expect(backedToPlants, isTrue);
+    },
+  );
+
+  testWidgets(
+    'la flèche retour revient à Templates depuis Propriétés puis quitte',
+    (tester) async {
+      var backedToPlants = false;
+      await pumpTabBarScreen(
+        tester,
+        onBackToPlants: () => backedToPlants = true,
+      );
+
+      await tester.tap(find.byType(FormBuilderDropdown<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Axe').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TemplateView),
+          matching: find.text('Continuer'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expect(backedToPlants, isFalse);
+
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expect(backedToPlants, isTrue);
+    },
+  );
+
+  testWidgets('gère les onglets accessibles et enregistre sans callback', (
+    tester,
+  ) async {
+    await mockNetworkImagesFor(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => TabBarScreen(database: database),
+                  ),
+                ),
+                child: const Text('ouvrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Topologie'));
+      await tester.pumpAndSettle();
+      expect(find.text('Templates'), findsOneWidget);
+
+      await tester.tap(find.byType(FormBuilderDropdown<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Phytomère').last);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TemplateView),
+          matching: find.text('Continuer'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final nameField = find.descendant(
+        of: find.byType(ProprieteView),
+        matching: find.widgetWithText(FormBuilderTextField, 'Nom'),
+      );
+      await tester.enterText(nameField, 'Orchidée');
+      final continueButton = find.descendant(
+        of: find.byType(ProprieteView),
+        matching: find.text('Continuer'),
+      );
+      await tester.ensureVisible(continueButton);
+      await tester.tap(continueButton);
+      await tester.pumpAndSettle();
+      expect(find.text('Topologie MTG'), findsOneWidget);
+
+      await tester.tap(find.text('Enregistrer la plante'));
+      await tester.pumpAndSettle();
+      expect(find.text('ouvrir'), findsOneWidget);
+    });
+  });
+
+  testWidgets('permet de revenir à un onglet déjà visité', (tester) async {
+    var backedToPlants = false;
+    await pumpTabBarScreen(tester, onBackToPlants: () => backedToPlants = true);
+    await tester.tap(find.text('Topologie'));
     await tester.pumpAndSettle();
-
-    expect(closed, isTrue);
-  });
-
-  testWidgets('parcourt Templates -> Propriétés -> Topologie et enregistre la plante', (
-      tester,
-      ) async {
-    var backedToPlants = false;
-    await pumpTabBarScreen(
-      tester,
-      onBackToPlants: () => backedToPlants = true,
-    );
-
-    // Étape 1 : Templates -> sélection de l'échelle
-    await tester.tap(find.byType(FormBuilderDropdown<String>));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Plante').last);
-    await tester.pump(const Duration(milliseconds: 300));
-
-    final templateContinue = find.descendant(
-      of: find.byType(TemplateView),
-      matching: find.text('Continuer'),
-    );
-    await tester.tap(templateContinue);
-    await tester.pump(const Duration(milliseconds: 300));
-
-    // Étape 2 : Propriétés -> saisie du nom
-    final nameField = find.descendant(
-      of: find.byType(ProprieteView),
-      matching: find.widgetWithText(FormBuilderTextField, 'Nom'),
-    );
-    await tester.enterText(nameField, 'Monstera');
-
-    final proprieteContinue = find.descendant(
-      of: find.byType(ProprieteView),
-      matching: find.text('Continuer'),
-    );
-    await tester.ensureVisible(proprieteContinue);
-    await tester.tap(proprieteContinue);
-    await tester.pump(const Duration(milliseconds: 300));
-
-    // Étape 3 : Topologie -> enregistrement
-    expect(find.text('Topologie MTG'), findsOneWidget);
-    await tester.tap(find.text('Enregistrer la plante'));
-    await tester.pump(const Duration(milliseconds: 300));
-
-    final plants = await database.select(database.organics).get();
-    expect(plants, hasLength(1));
-    expect(plants.first.name, 'Monstera');
-    expect(backedToPlants, isTrue);
-  });
-
-  testWidgets('la flèche retour revient à Templates depuis Propriétés puis quitte', (
-      tester,
-      ) async {
-    var backedToPlants = false;
-    await pumpTabBarScreen(
-      tester,
-      onBackToPlants: () => backedToPlants = true,
-    );
+    expect(find.text('Templates'), findsOneWidget);
 
     await tester.tap(find.byType(FormBuilderDropdown<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Axe').last);
     await tester.pumpAndSettle();
-
     await tester.tap(
       find.descendant(
         of: find.byType(TemplateView),
@@ -127,11 +217,36 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(ProprieteView),
+        matching: find.widgetWithText(FormBuilderTextField, 'Nom'),
+      ),
+      'Bambou',
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ProprieteView),
+        matching: find.text('Continuer'),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(backedToPlants, isFalse);
 
+    await tester.tap(find.text('Propriétés'));
+    await tester.pumpAndSettle();
+    expect(find.text('Surface des feuilles'), findsOneWidget);
+    final continueButton = find.descendant(
+      of: find.byType(ProprieteView),
+      matching: find.text('Continuer'),
+    );
+    await tester.ensureVisible(continueButton);
+    await tester.tap(continueButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Topologie MTG'), findsOneWidget);
+
+    await tester.tap(find.text('Templates'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FormBuilderDropdown<String>), findsOneWidget);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
     expect(backedToPlants, isTrue);

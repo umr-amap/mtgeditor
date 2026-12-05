@@ -29,18 +29,18 @@ void main() {
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(pdfChannel, (call) async {
-      switch (call.method) {
-        case 'loadPdfFromFile':
-        case 'initializePdfRenderer':
-          return '1';
-        case 'getPagesHeight':
-          return <double>[842.0];
-        case 'getPagesWidth':
-          return <double>[595.0];
-        default:
-          return null;
-      }
-    });
+          switch (call.method) {
+            case 'loadPdfFromFile':
+            case 'initializePdfRenderer':
+              return '1';
+            case 'getPagesHeight':
+              return <double>[842.0];
+            case 'getPagesWidth':
+              return <double>[595.0];
+            default:
+              return null;
+          }
+        });
   });
 
   tearDown(() async {
@@ -89,14 +89,17 @@ void main() {
   });
 
   testWidgets('navigue vers Guide Utilisateur au clic sur Guide Utilisateur', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     await pumpSettings(tester);
 
     await tester.tap(find.text('Guide Utilisateur'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.byWidgetPredicate((widget) => widget is GuideUtilisateurPage), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((widget) => widget is GuideUtilisateurPage),
+      findsOneWidget,
+    );
   });
 }
