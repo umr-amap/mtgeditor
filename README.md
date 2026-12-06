@@ -4,7 +4,10 @@
 
 - [Contributeurs](#contributeurs)
   - [IUT Orléans](#iut-orléans)
+- [Arbre des principaux dossiers du dépôt](#arbre-des-principaux-dossiers-du-dépôt)
 - [Maquette de l'application](#maquette-de-lapplication)
+- [Maquette du backend](#maquette-du-backend)
+- [Lancer les tests du frontend](#lancer-les-tests-du-frontend)
 - [Lancer les tests du backend](#lancer-les-tests-du-backend)
 - [Lancer l'app en mode terminal pour le backend](#lancer-lapp-en-mode-terminal-pour-le-backend)
 - [MTG Editor — Guide de lancement et de test](#mtg-editor--guide-de-lancement-et-de-test)
@@ -23,11 +26,81 @@
 - Bastien MOINS
 - Esteban ROUSSEAU
 
+## Arbre des principaux dossiers du dépôt
+
+```text
+mtgeditor/
+├── .github/
+│   └── workflows/
+│       └── enforce-branch-naming.yml
+├── apps/
+│   └── mtg_editor/                 # Application Flutter
+│       ├── android/                # Configuration Android
+│       ├── ios/                    # Configuration iOS
+│       ├── web/                    # Fichiers de l'application web
+│       ├── assets/
+│       │   ├── icons/
+│       │   └── pdf/
+│       ├── lib/
+│       │   ├── app/
+│       │   ├── database/
+│       │   ├── features/
+│       │   │   ├── creation/
+│       │   │   ├── liste_plantes/
+│       │   │   ├── parametres/
+│       │   │   └── topologie/
+│       │   ├── screens/
+│       │   └── main.dart
+│       ├── test/                   # Tests Flutter
+│       │   ├── database/
+│       │   └── features/
+│       └── pubspec.yaml
+├── compte_rendu/                   # Comptes rendus des réunions client
+├── documentation/
+│   ├── backend/
+│   │   └── model/                  # Diagrammes UML
+│   └── format MTG/
+├── images_readme/
+├── packages/
+│   └── backend_mtg/                # Bibliothèque Dart de traitement MTG
+│       ├── bin/
+│       ├── lib/
+│       │   ├── backend_mtg.dart
+│       │   └── src/
+│       │       ├── models/
+│       │       ├── parser/
+│       │       └── serializer/
+│       ├── test/
+│       │   ├── files/              # Fichiers MTG de test
+│       │   ├── models/
+│       │   ├── parser/
+│       │   └── serializer/
+│       └── pubspec.yaml
+├── suivi_de_projet/                # Suivi hebdomadaire du projet
+├── .dockerignore
+├── .gitignore
+├── docker-compose.yml
+├── Dockerfile
+└── README.md
+```
+
 ## Maquette de l'application  
  [Figma](https://www.figma.com/design/dHv55YwCSlYOFtGL53j3P3/CIRAD-ETUdiant?node-id=4-540&t=lvdQ6Yk2dqfYwPox-1)
 
 ## Maquette du backend
 ![img](./documentation/backend/model/diagramme_uml_modele_backend_v1.png)
+
+## LANCER LES TESTS DU FRONTEND
+
+  - Commencer par se mettre dans le répertoire mtgeditor/apps/mtg_editor
+
+  - Pour lancer un fichier test précis:
+    flutter test test/MON_FICHIER.dart
+
+  - Pour lancer tous les tests:
+    flutter test --coverage
+
+> Tout ce qui suit après cette partie est la même que les tests du backend ci-dessous. Tout en restant sur le répertoire mtgeditor/apps/mtg_editor
 
 ## LANCER LES TESTS DU BACKEND
 
@@ -36,7 +109,7 @@
     - Pour lancer un fichier test précis:
       dart test test/MON_FICHIER.dart
 
-    - Pour lancer tous les tests
+    - Pour lancer tous les tests:
       dart test --coverage=coverage test/models
 
 
