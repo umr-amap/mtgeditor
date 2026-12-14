@@ -1,17 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:settings_ui/settings_ui.dart';
+import 'package:mtg_editor/database/app_database.dart';
 import './mytheme.dart';
 import '../viewmodels/setting_view_model.dart';
 import 'archive.dart';
 import 'guide_utilisateur.dart';
 
 class EcranSettings extends StatelessWidget {
-  const EcranSettings({super.key});
+  const EcranSettings({required this.database, super.key});
+
+  final AppDatabase database;
 
   @override
   Widget build(BuildContext context) {
-    // On écoute les changements du ViewModel
+    /// On écoute les changements du ViewModel
     final settingsViewModel = context.watch<SettingViewModel>();
     final bool isDark = settingsViewModel.isDark;
 
@@ -33,7 +36,7 @@ class EcranSettings extends StatelessWidget {
                 SettingsTile.switchTile(
                   initialValue: isDark,
                   onToggle: (bool value) {
-                    // On met à jour le ViewModel
+                    /// On met à jour le ViewModel
                     settingsViewModel.isDark = value;
                   },
                   title: const Text("Night Mode"),
@@ -56,11 +59,11 @@ class EcranSettings extends StatelessWidget {
                   title: const Text("Archive"),
                   leading: const Icon(Icons.archive_outlined),
                   onPressed: (BuildContext context) {
-                    // On va à la page Archive
+                    /// On va à la page Archive
                     Navigator.push(
                       context,
                       MaterialPageRoute<void>(
-                        builder: (context) => const ArchiveApp(),
+                        builder: (context) => ArchiveApp(database: database),
                       ),
                     );
                   },

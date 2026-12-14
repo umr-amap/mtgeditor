@@ -77,4 +77,33 @@ void main() {
     await database.deleteOrganic(id);
     expect(await database.loadOrganicGraph(id), isNull);
   });
+
+  test('validates names and rejects updates for missing entries', () async {
+    expect(
+      () => database.saveOrganic(name: '  ', mtgTree: MTGTree()),
+      throwsArgumentError,
+    );
+    await expectLater(
+      database.saveOrganic(id: 404, name: 'Missing', mtgTree: MTGTree()),
+      throwsStateError,
+    );
+  });
+
+  test('normalizes empty species and can restore an archived entry', () async {
+    final id = await database.saveOrganic(
+      name: '  Rose  ',
+      species: '   ',
+      mtgTree: MTGTree(),
+    );
+    final entry = await (database.select(
+      database.organics,
+    )..where((row) => row.id.equals(id))).getSingle();
+
+    expect(entry.name, 'Rose');
+    expect(entry.species, isNull);
+
+    await database.deleteOrganic(id);
+    await database.restoreOrganic(entry);
+    expect(await database.watchOrganics().first, hasLength(1));
+  });
 }

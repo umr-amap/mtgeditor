@@ -1,6 +1,6 @@
-import './mtg_node.dart' ;
-import './mtg_scale.dart' ;
-import './mtg_description.dart' ;
+import './mtg_node.dart';
+import './mtg_scale.dart';
+import './mtg_description.dart';
 
 /// Regroupe les échelles, descriptions et nœuds d'un modèle MTG.
 class MTGTree {
@@ -13,7 +13,13 @@ class MTGTree {
   DateTime? _dateCreation;
 
   /// Crée un arbre avec ses collections et sa racine éventuelles.
-  MTGTree({List<MTGScale>? scales, MTGNode? root, Map<String, MTGNode>? nodes, List<MTGDescription>? description, DateTime? dateModification, DateTime? dateCreation}){
+  MTGTree(
+      {List<MTGScale>? scales,
+      MTGNode? root,
+      Map<String, MTGNode>? nodes,
+      List<MTGDescription>? description,
+      DateTime? dateModification,
+      DateTime? dateCreation}) {
     this._scales = scales;
     this._root = root;
     this._nodes = nodes;
@@ -84,12 +90,16 @@ class MTGTree {
       if (d.getOperation() != description.getOperation()) return false;
 
       final parentsD = d.getParents()?.map((p) => p.getSymbol()).toSet() ?? {};
-      final parentsCible = description.getParents()?.map((p) => p.getSymbol()).toSet() ?? {};
-      if (!parentsD.containsAll(parentsCible) || parentsD.length != parentsCible.length) return false;
+      final parentsCible =
+          description.getParents()?.map((p) => p.getSymbol()).toSet() ?? {};
+      if (!parentsD.containsAll(parentsCible) ||
+          parentsD.length != parentsCible.length) return false;
 
       final enfantsD = d.getEnfants()?.map((e) => e.getSymbol()).toSet() ?? {};
-      final enfantsCible = description.getEnfants()?.map((e) => e.getSymbol()).toSet() ?? {};
-      return enfantsD.containsAll(enfantsCible) && enfantsD.length == enfantsCible.length;
+      final enfantsCible =
+          description.getEnfants()?.map((e) => e.getSymbol()).toSet() ?? {};
+      return enfantsD.containsAll(enfantsCible) &&
+          enfantsD.length == enfantsCible.length;
     });
   }
 
@@ -156,5 +166,32 @@ class MTGTree {
   /// Recherche dans l'index le nœud ayant le même identifiant que [node].
   MTGNode? getNode(MTGNode node) {
     return this._nodes?[node.getId()!];
+  }
+
+  /// Insère [newNode] entre [nodeParent] et son enfant direct [nodeEnfant].
+  ///
+  /// La connexion existante de [nodeEnfant] est conservée sur le lien entre
+  /// [nodeParent] et [newNode]. Lève une [ArgumentError] si [nodeEnfant] n'est
+  /// pas un descendant direct de [nodeParent].
+  void addMiddleNode(
+    MTGNode nodeParent,
+    MTGNode nodeEnfant,
+    MTGNode newNode,
+  ) {
+    final descendants = nodeParent.getDescendants();
+    final childIndex = descendants?.indexOf(nodeEnfant) ?? -1;
+    if (childIndex == -1 || !identical(nodeEnfant.getParent(), nodeParent)) {
+      throw ArgumentError.value(
+        nodeEnfant,
+        'nodeEnfant',
+        'doit être un descendant direct de nodeParent',
+      );
+    }
+
+    descendants![childIndex] = newNode;
+    newNode.setParent(nodeParent);
+    newNode.setConnexion(nodeEnfant.getConnexion());
+    newNode.addDescendant(nodeEnfant);
+    addNode(newNode);
   }
 }
