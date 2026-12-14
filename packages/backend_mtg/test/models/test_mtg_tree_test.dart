@@ -142,6 +142,38 @@ void main() {
       expect(child.getConnexion(), '/');
     });
 
+    test('inserts a node between a parent and its direct child', () {
+      final tree = MTGTree();
+      final parent = MTGNode(id: 'parent');
+      final child = MTGNode(id: 'child');
+      final middle = MTGNode(id: 'middle');
+      parent.addDescendant(child, connexion: '+');
+
+      tree.addMiddleNode(parent, child, middle);
+
+      expect(parent.getDescendants(), [middle]);
+      expect(middle.getParent(), same(parent));
+      expect(middle.getConnexion(), '+');
+      expect(middle.getDescendants(), [child]);
+      expect(child.getParent(), same(middle));
+      expect(child.getConnexion(), '+');
+      expect(tree.getNodeById('middle'), same(middle));
+    });
+
+    test('rejects inserting a node when the child is not attached to parent', () {
+      final tree = MTGTree();
+      final parent = MTGNode(id: 'parent');
+      final child = MTGNode(id: 'child');
+      final middle = MTGNode(id: 'middle');
+
+      expect(
+        () => tree.addMiddleNode(parent, child, middle),
+        throwsArgumentError,
+      );
+      expect(parent.getDescendants(), isNull);
+      expect(middle.getParent(), isNull);
+    });
+
     test('removes a node and its descendants by id', () {
       final root = MTGNode(id: 'root');
       final child = MTGNode(id: 'child');
