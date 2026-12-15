@@ -2,14 +2,16 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mtg_editor/database/app_database.dart';
-import 'package:mtg_editor/main.dart';
+import 'package:mtg_editor/screens/organics_screen.dart';
 
 void main() {
   testWidgets('creates and opens a locally stored MTG entry', (tester) async {
     final database = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(database.close);
 
-    await tester.pumpWidget(MyApp(database: database));
+    await tester.pumpWidget(
+      MaterialApp(home: OrganicsScreen(database: database)),
+    );
     await tester.pumpAndSettle();
     expect(
       find.text('Aucune plante. Ajoute ta première plante.'),

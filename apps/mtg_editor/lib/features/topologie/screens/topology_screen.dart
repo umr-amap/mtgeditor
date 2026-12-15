@@ -104,6 +104,87 @@ class _TopologyScreenState extends State<TopologyScreen> {
     }
   }
 
+  Future<void> _changeRelationType() async {
+    final child = _controller.selectedRelationChild;
+    if (child == null) return;
+
+    var connexion = child.getConnexion() == '+' ? '+' : '<';
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Type de la relation'),
+          content: SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: '<', label: Text('Prolonger <')),
+              ButtonSegment(value: '+', label: Text('Ramifier +')),
+            ],
+            selected: {connexion},
+            onSelectionChanged: (value) =>
+                setDialogState(() => connexion = value.first),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, connexion),
+              child: const Text('Enregistrer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    _controller.setRelationType(child: child, connexion: result);
+  }
+
+  Future<void> _openMiddleNodeCreationPage() async {
+    final child = _controller.selectedRelationChild;
+    final parent = child?.getParent();
+    if (child == null || parent == null) return;
+
+    final result = await Navigator.push<NodeCreationResult>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => NodeCreationScreen(
+          parentId: parent.getId() ?? 'Nœud',
+          childId: child.getId() ?? 'Nœud',
+          existingIds: _controller.nodes
+              .map((node) => node.getId())
+              .whereType<String>()
+              .toSet(),
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    final childConnexion = result.childConnexion;
+    if (childConnexion == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Le type de la seconde relation manque.')),
+      );
+      return;
+    }
+    final node = MTGNode(
+      id: result.id,
+      scale: parent.getScale(),
+      attributes: result.attributes,
+    );
+    final added = _controller.addMiddleNode(
+      node: node,
+      parent: parent,
+      child: child,
+      parentConnexion: result.connexion,
+      childConnexion: childConnexion,
+    );
+    if (!added) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cet identifiant existe déjà.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final rootId = widget.tree.getRoot()?.getId();
@@ -129,6 +210,7 @@ class _TopologyScreenState extends State<TopologyScreen> {
                             child: TopologyCanvas(
                               controller: _controller,
                               onNodeTap: _controller.selectNode,
+                              onRelationTap: _controller.selectRelation,
                             ),
                           ),
                           if (selected != null)
@@ -150,6 +232,10 @@ class _TopologyScreenState extends State<TopologyScreen> {
                           ? () {}
                           : () => _controller.removeNode(selected),
                       visible: selected != null,
+                      relationSelected:
+                          _controller.selectedRelationChild != null,
+                      onChangeRelation: _changeRelationType,
+                      onInsertNode: _openMiddleNodeCreationPage,
                     ),
                     if (widget.onSave != null)
                       Padding(

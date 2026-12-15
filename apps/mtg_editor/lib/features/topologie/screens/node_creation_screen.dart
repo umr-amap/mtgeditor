@@ -1,26 +1,31 @@
 import 'package:backend_mtg/backend_mtg.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../widgets/dropdown_button_type.dart';
 
 class NodeCreationResult {
   final String id;
   final String connexion;
+  final String? childConnexion;
   final Map<MTGAttribute, dynamic>? attributes;
 
   const NodeCreationResult({
     required this.id,
     required this.connexion,
+    this.childConnexion,
     this.attributes,
   });
 }
 
 class NodeCreationScreen extends StatefulWidget {
   final String parentId;
+  final String? childId;
   final Set<String> existingIds;
 
   const NodeCreationScreen({
     super.key,
     required this.parentId,
+    this.childId,
     required this.existingIds,
   });
 
@@ -32,6 +37,7 @@ class _NodeCreationScreenState extends State<NodeCreationScreen> {
   final _idController = TextEditingController();
   final _attributeNameController = TextEditingController();
   String _connexion = '<';
+  String _childConnexion = '<';
   String _currentType = typeList.first;
   final Map<MTGAttribute, TextEditingController> _currentAttributes = {};
 
@@ -64,11 +70,19 @@ class _NodeCreationScreenState extends State<NodeCreationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ajouter un nœud')),
+      appBar: AppBar(
+        title: Text(
+          widget.childId == null ? 'Ajouter un nœud' : 'Insérer un nœud',
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Text('Nouveau nœud depuis ${widget.parentId}'),
+          Text(
+            widget.childId == null
+                ? 'Nouveau nœud depuis ${widget.parentId}'
+                : 'Nouveau nœud entre ${widget.parentId} et ${widget.childId}',
+          ),
           const SizedBox(height: 24),
           TextField(
             controller: _idController,
@@ -143,15 +157,38 @@ class _NodeCreationScreenState extends State<NodeCreationScreen> {
           ),
 
           const SizedBox(height: 20),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: '<', label: Text('Prolonger <')),
-              ButtonSegment(value: '+', label: Text('Ramifier +')),
-            ],
-            selected: {_connexion},
-            onSelectionChanged: (value) =>
-                setState(() => _connexion = value.first),
-          ),
+          if (widget.childId != null) ...[
+            const Text('Relation avec le parent'),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: '<', label: Text('Prolonger <')),
+                ButtonSegment(value: '+', label: Text('Ramifier +')),
+              ],
+              selected: {_connexion},
+              onSelectionChanged: (value) =>
+                  setState(() => _connexion = value.first),
+            ),
+            const SizedBox(height: 12),
+            const Text('Relation avec le nœud enfant'),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: '<', label: Text('Prolonger <')),
+                ButtonSegment(value: '+', label: Text('Ramifier +')),
+              ],
+              selected: {_childConnexion},
+              onSelectionChanged: (value) =>
+                  setState(() => _childConnexion = value.first),
+            ),
+          ] else
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: '<', label: Text('Prolonger <')),
+                ButtonSegment(value: '+', label: Text('Ramifier +')),
+              ],
+              selected: {_connexion},
+              onSelectionChanged: (value) =>
+                  setState(() => _connexion = value.first),
+            ),
           const SizedBox(height: 28),
           FilledButton.icon(
             onPressed: _idError == null
@@ -170,6 +207,9 @@ class _NodeCreationScreenState extends State<NodeCreationScreen> {
                       NodeCreationResult(
                         id: id,
                         connexion: _connexion,
+                        childConnexion: widget.childId == null
+                            ? null
+                            : _childConnexion,
                         attributes: attributs,
                       ),
                     );
@@ -196,7 +236,6 @@ class _NodeCreationScreenState extends State<NodeCreationScreen> {
       _attributeNameController.clear();
     });
   }
-
 
   MTGAttributeType _attributeTypeFromLabel(String label) {
     switch (label) {
