@@ -108,6 +108,7 @@ void main() {
           body: SizedBox(
             height: 600,
             child: TopologyCanvas(
+              onRelationTap: (_) {},
               controller: controller,
               onNodeTap: (node) => selected = identical(node, root),
             ),

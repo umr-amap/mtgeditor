@@ -14,6 +14,7 @@ class TopologyController extends ChangeNotifier {
 
   final MTGTree tree;
   String? selectedNodeId;
+  String? selectedRelationChildId;
   int nodeRevision = 0;
   final Map<String, Offset> positions = {};
 
@@ -39,6 +40,16 @@ class TopologyController extends ChangeNotifier {
 
     for (final node in nodes) {
       if (node.getId() == id) return node;
+    }
+    return null;
+  }
+
+  MTGNode? get selectedRelationChild {
+    final id = selectedRelationChildId;
+    if (id == null) return null;
+
+    for (final node in nodes) {
+      if (node.getId() == id && node.getParent() != null) return node;
     }
     return null;
   }
@@ -126,7 +137,59 @@ class TopologyController extends ChangeNotifier {
 
   void selectNode(MTGNode? node) {
     selectedNodeId = node?.getId();
+    selectedRelationChildId = null;
     notifyListeners();
+  }
+
+  void selectRelation(MTGNode? child) {
+    selectedNodeId = null;
+    selectedRelationChildId = child != null && child.getParent() != null
+        ? child.getId()
+        : null;
+    notifyListeners();
+  }
+
+  bool setRelationType({required MTGNode child, required String connexion}) {
+    if ((connexion != '<' && connexion != '+') ||
+        child.getParent() == null ||
+        !nodes.any((node) => identical(node, child))) {
+      return false;
+    }
+
+    child.setConnexion(connexion);
+    selectedNodeId = null;
+    selectedRelationChildId = child.getId();
+    notifyListeners();
+    return true;
+  }
+
+  bool addMiddleNode({
+    required MTGNode node,
+    required MTGNode parent,
+    required MTGNode child,
+    required String parentConnexion,
+    required String childConnexion,
+  }) {
+    final id = node.getId();
+    if (id == null ||
+        id.isEmpty ||
+        nodes.any((existingNode) => existingNode.getId() == id) ||
+        (parentConnexion != '<' && parentConnexion != '+') ||
+        (childConnexion != '<' && childConnexion != '+') ||
+        !identical(child.getParent(), parent) ||
+        !nodes.any((existingNode) => identical(existingNode, parent)) ||
+        !nodes.any((existingNode) => identical(existingNode, child))) {
+      return false;
+    }
+
+    tree.addMiddleNode(parent, child, node);
+    node.setConnexion(parentConnexion);
+    child.setConnexion(childConnexion);
+    selectedNodeId = id;
+    selectedRelationChildId = null;
+    layoutNodes();
+    notifyListeners();
+    return true;
   }
 
   void moveNode(MTGNode node, Offset position) {
@@ -200,7 +263,8 @@ class TopologyController extends ChangeNotifier {
   }) {
     final oldId = node.getId();
     if (id.isEmpty ||
-        (id != oldId && nodes.any((existingNode) => existingNode.getId() == id))) {
+        (id != oldId &&
+            nodes.any((existingNode) => existingNode.getId() == id))) {
       return false;
     }
 
@@ -236,6 +300,9 @@ class TopologyController extends ChangeNotifier {
 
       if (selectedNodeId == id) {
         selectedNodeId = null;
+      }
+      if (selectedRelationChildId == id) {
+        selectedRelationChildId = null;
       }
     }
 
