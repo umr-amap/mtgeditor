@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN git clone --depth 1 --branch 3.47.7 https://github.com/flutter/flutter.git /opt/flutter \
     || git clone --depth 1 --branch stable https://github.com/flutter/flutter.git /opt/flutter
 
-ENV PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:${PATH}"
+ENV PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 # Préchargement uniquement du moteur Web (évite de télécharger Android/iOS)
 RUN flutter config --no-analytics --enable-web && flutter precache --web
