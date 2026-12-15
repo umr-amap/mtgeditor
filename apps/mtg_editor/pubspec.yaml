@@ -51,6 +51,7 @@ dependencies:
   drift_flutter: ^0.3.1
   backend_mtg:
     path: ../../packages/backend_mtg
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:

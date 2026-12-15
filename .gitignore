@@ -10,7 +10,16 @@ packages/backend_mtg/coverage/test/models/test_mtg_node_test.dart.vm.json
 packages/backend_mtg/coverage/test/models/test_mtg_scale_test.dart.vm.json
 packages/backend_mtg/coverage/test/models/test_mtg_tree_test.dart.vm.json
 packages/backend_mtg/coverage/test/models/test_mtgattribute_test.dart.vm.json
-apps
+apps/*
+!apps/mtg_editor/
+apps/mtg_editor/*
+!apps/mtg_editor/lib/
+apps/mtg_editor/lib/*
+!apps/mtg_editor/lib/features/
+apps/mtg_editor/lib/features/*
+!apps/mtg_editor/lib/features/addon/
+apps/mtg_editor/lib/features/addon/*
+!apps/mtg_editor/lib/features/addon/notification_toast.dart
 # --- Fichiers système & IDE ---
 .DS_Store
 .AppleDouble
@@ -20,8 +29,11 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
-
-# --- Dépendances & Outils Dart / Flutter ---
+*.sh
+*.stignore
+.stfolder
+# --- Dépe
+*.stfolders & Outils Dart / Flutter ---
 .dart_tool/
 packages/backend/.dart_tool
 .packages

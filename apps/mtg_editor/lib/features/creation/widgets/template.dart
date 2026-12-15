@@ -1,11 +1,18 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mtg_editor/features/addon/notification_toast.dart';
 import 'package:mtg_editor/features/parametres/screens/mytheme.dart';
 
 class TemplateView extends StatefulWidget {
   final ValueChanged<String> onContinue;
+  final Future<void> Function(PlatformFile file) onImport;
 
-  const TemplateView({super.key, required this.onContinue});
+  const TemplateView({
+    super.key,
+    required this.onContinue,
+    required this.onImport,
+  });
 
   @override
   State<TemplateView> createState() => _MyFormState();
@@ -13,6 +20,24 @@ class TemplateView extends StatefulWidget {
 
 class _MyFormState extends State<TemplateView> {
   final _formKey = GlobalKey<FormBuilderState>();
+
+  Future<void> _importMTG() async {
+    try {
+      final mtgFile = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['mtg'],
+      );
+      if (!mounted || mtgFile == null) return;
+      await widget.onImport(mtgFile);
+    } catch (error) {
+      if (!mounted) return;
+      NotificationToast.show(
+        context,
+        isSuccess: false,
+        message: 'Impossible de sélectionner le fichier MTG : $error',
+      );
+    }
+  }
 
   void _submitForm() {
     final formState = _formKey.currentState;
@@ -126,7 +151,7 @@ class _MyFormState extends State<TemplateView> {
               ),
               const SizedBox(height: 20.0),
               ElevatedButton(
-                onPressed: _submitForm,
+                onPressed: _importMTG,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

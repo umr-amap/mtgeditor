@@ -5,6 +5,7 @@ import '../models/mtg_description.dart';
 import '../models/mtg_node.dart';
 import '../models/mtg_scale.dart';
 import 'mtg_parser.dart';
+
 /// Lit un fichier MTG et construit les objets correspondant à ses données.
 class Reader {
   final String path;
@@ -16,10 +17,7 @@ class Reader {
 /// descriptions et attributs sous forme de listes.
   Future<Map<String, dynamic>> read() async {
     final lines = await File(path).readAsLines();
-
-    final parser = MTGParser(
-      lines: lines,
-    );
+    final parser = MTGParser(lines: lines);
     List<MTGAttribute> attributes = [];
     List<MTGDescription> descriptions = [];
     List<MTGNode> nodes = [];
@@ -139,7 +137,7 @@ class Reader {
       code = code.substring(1);
     }
 
-    // In this format '/' is both the connection symbol and part of the id.
+    // In the format '/' is both the connection symbol and part of the id.
     final id = code;
     return (id: id, connexion: connexion, hasRule: hasRule);
   }
