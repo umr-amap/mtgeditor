@@ -1,9 +1,8 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:backend_mtg/backend_mtg.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mtg_editor/database/app_database.dart';
 import 'package:mtg_editor/features/addon/notification_toast.dart';
-import 'package:backend_mtg/src/parser/mtg_file_reader.dart';
 
 import '../widgets/template.dart';
 import '../widgets/propriete.dart';
