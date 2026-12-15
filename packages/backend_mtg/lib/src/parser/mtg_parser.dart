@@ -182,6 +182,15 @@ class MTGParser {
   (Map<int, Map<String, String?>>, int) parseMtg(int index) {
     final result = <int, Map<String, String?>>{};
 
+    final featureTypes = <String, String>{};
+    for (final entry in features.entries.skip(1)) {
+      final feature = entry.value as Map<String, String>;
+      final name = feature['NAME'];
+      final type = feature['TYPE'];
+      if (name != null && name.isNotEmpty && type != null && type.isNotEmpty) {
+        featureTypes[name] = type;
+      }
+    }
     var headerIndex = index + 1;
     while (headerIndex < lines.length && lines[headerIndex].trim().isEmpty) {
       headerIndex++;
@@ -241,6 +250,16 @@ class MTGParser {
         final valueColumn = column + valueShift;
         final value = valueColumn < values.length ? values[valueColumn] : '';
 
+        final featureType = featureTypes[name];
+        if (value.isNotEmpty &&
+            featureType != null &&
+            !_isValidFeatureValue(value, featureType)) {
+          throw FormatException(
+            'Valeur "$value" invalide pour l’attribut "$name" '
+            'de type $featureType à la ligne MTG $rowNumber',
+          );
+        }
+
         row[name] = value.isEmpty ? null : value;
       }
 
@@ -250,6 +269,32 @@ class MTGParser {
     }
 
     return (result, index);
+  }
+
+  bool _isValidFeatureValue(String value, String type) {
+    switch (type.trim().toUpperCase()) {
+      case 'ALPHA':
+      case 'STRING':
+        return true;
+      case 'INT':
+        return int.tryParse(value) != null;
+      case 'REAL':
+        final number = double.tryParse(value);
+        return number != null && number.isFinite;
+      case 'BOOLEAN':
+        return const {'0', '1', 'TRUE', 'FALSE'}.contains(value.toUpperCase());
+      case 'DD/MM/YY':
+        final match =
+            RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})$').firstMatch(value);
+        if (match == null) return false;
+        final day = int.parse(match.group(1)!);
+        final month = int.parse(match.group(2)!);
+        final year = int.parse(match.group(3)!);
+        final date = DateTime(year, month, day);
+        return date.year == year && date.month == month && date.day == day;
+      default:
+        return false;
+    }
   }
 
   List<String> _trimTrailingEmptyFields(List<String> fields) {
