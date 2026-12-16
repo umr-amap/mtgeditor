@@ -130,21 +130,17 @@ class MTGTree {
 
   /// Supprime récursivement [node] et ses descendants de l'arbre et de l'index.
   void supNode(MTGNode node) {
-    // 1. Suppression récursive de tous les descendants (coupe de la branche)
     final descendants = List<MTGNode>.from(node.getDescendants() ?? []);
     for (final enfant in descendants) {
       supNode(enfant);
     }
 
-    // 2. Nettoyage de la référence chez le parent
     node.getParent()?.supDescendant(node);
 
-    // 3. Réinitialisation de la racine si le nœud supprimé était la base
     if (_root?.getId() == node.getId()) {
       _root = null;
     }
 
-    // 4. Retrait de l'index global
     if (node.getId() != null) {
       _nodes?.remove(node.getId());
     }
@@ -169,7 +165,6 @@ class MTGTree {
   }
 
   /// Insère [newNode] entre [nodeParent] et son enfant direct [nodeEnfant].
-  ///
   /// La connexion existante de [nodeEnfant] est conservée sur le lien entre
   /// [nodeParent] et [newNode]. Lève une [ArgumentError] si [nodeEnfant] n'est
   /// pas un descendant direct de [nodeParent].
@@ -193,5 +188,41 @@ class MTGTree {
     newNode.setConnexion(nodeEnfant.getConnexion());
     newNode.addDescendant(nodeEnfant);
     addNode(newNode);
+  }
+
+  /// Retire [delNode] et insère ses enfants directs à sa place chez son parent.
+  ///
+  /// L'ordre des enfants et leurs symboles de connexion sont conservés.
+  /// Le nœud retiré est détaché et supprimé de l'index. Lève une
+  /// [ArgumentError] si [delNode] n'est pas un enfant direct de son parent.
+  void delMiddleNode(MTGNode delNode) {
+    final parent = delNode.getParent();
+    final siblings = parent?.getDescendants();
+    final nodeIndex = siblings?.indexOf(delNode) ?? -1;
+    if (parent == null || nodeIndex == -1) {
+      throw ArgumentError.value(
+        delNode,
+        'delNode',
+        'doit être un descendant direct de son parent',
+      );
+    }
+
+    final children = List<MTGNode>.from(delNode.getDescendants() ?? []);
+    siblings!
+      ..removeAt(nodeIndex)
+      ..insertAll(nodeIndex, children);
+
+    for (final child in children) {
+      child.setParent(parent);
+    }
+
+    delNode
+      ..setParent(null)
+      ..setDescendants(null);
+
+    final id = delNode.getId();
+    if (id != null) {
+      _nodes?.remove(id);
+    }
   }
 }
