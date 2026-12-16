@@ -12,8 +12,8 @@ class MTGParser {
   Map<int, dynamic> mtg = {};
   String code = "";
 
-/// Parcourt les lignes et renvoie les données analysées dans une map
-/// contenant les sections MTG, CLASSES, DESCRIPTION, FEATURES et CODE.
+  /// Parcourt les lignes et renvoie les données analysées dans une map
+  /// contenant les sections MTG, CLASSES, DESCRIPTION, FEATURES et CODE.
   Map<String, dynamic> parseMtgFile() {
     while (index < lines.length) {
       String currentLine = lines[index].trim();
@@ -88,8 +88,8 @@ class MTGParser {
     };
   }
 
-/// Indique si [line] est l'en-tête de la section [section].
-/// Renvoie `false` si aucun nom de section n'est fourni.
+  /// Indique si [line] est l'en-tête de la section [section].
+  /// Renvoie `false` si aucun nom de section n'est fourni.
   bool isSection(String line, [String? section]) {
     if (section != null) {
       switch (section) {
@@ -117,17 +117,17 @@ class MTGParser {
     return false;
   }
 
-/// Analyse une section tabulaire à partir de [index], en associant chaque
-/// valeur à son en-tête, puis renvoie les lignes analysées et l'index suivant.
-/// [line] lit la ligne pour pour savoir si c'est un section n'importe
+  /// Analyse une section tabulaire à partir de [index], en associant chaque
+  /// valeur à son en-tête, puis renvoie les lignes analysées et l'index suivant.
+  /// [line] lit la ligne pour pour savoir si c'est un section n'importe
   bool isAnySection(String line) {
     const sections = ['CODE', 'CLASSES', 'DESCRIPTION', 'FEATURES', 'MTG'];
     return sections.any((section) => isSection(line.trim(), section));
   }
 
-///permet de lire un section d'un fichier mtg autre que la section "MTG"
-///[index]la ligne
-///
+  ///permet de lire un section d'un fichier mtg autre que la section "MTG"
+  ///[index]la ligne
+  ///
   (Map<int, Map<String, String>>, int) parseSection(
       List<String> header, int index,
       [String? section]) {
@@ -184,9 +184,9 @@ class MTGParser {
     return (lignes, index);
   }
 
-/// Analyse les lignes de la section MTG et renvoie les entités avec leurs
-/// attributs ; les valeurs d'attribut vides sont représentées par `null`.
-/// [index] la ligne du fichier
+  /// Analyse les lignes de la section MTG et renvoie les entités avec leurs
+  /// attributs ; les valeurs d'attribut vides sont représentées par `null`.
+  /// [index] la ligne du fichier
   (Map<int, Map<String, String?>>, int) parseMtg(
     int index, {
     List<Map<String, String>> scaleClasses = const [],
@@ -206,6 +206,15 @@ class MTGParser {
     }
     var previousScaleClass = defaultScaleClass;
 
+    final featureTypes = <String, String>{};
+    for (final entry in features.entries.skip(1)) {
+      final feature = entry.value as Map<String, String>;
+      final name = feature['NAME'];
+      final type = feature['TYPE'];
+      if (name != null && name.isNotEmpty && type != null && type.isNotEmpty) {
+        featureTypes[name] = type;
+      }
+    }
     var headerIndex = index + 1;
     while (headerIndex < lines.length && lines[headerIndex].trim().isEmpty) {
       headerIndex++;
@@ -274,6 +283,16 @@ class MTGParser {
         final valueColumn = column + valueShift;
         final value = valueColumn < values.length ? values[valueColumn] : '';
 
+        final featureType = featureTypes[name];
+        if (value.isNotEmpty &&
+            featureType != null &&
+            !_isValidFeatureValue(value, featureType)) {
+          throw FormatException(
+            'Valeur "$value" invalide pour l’attribut "$name" '
+            'de type $featureType à la ligne MTG $rowNumber',
+          );
+        }
+
         row[name] = value.isEmpty ? null : value;
       }
 
@@ -288,6 +307,32 @@ class MTGParser {
     }
 
     return (result, index);
+  }
+
+  bool _isValidFeatureValue(String value, String type) {
+    switch (type.trim().toUpperCase()) {
+      case 'ALPHA':
+      case 'STRING':
+        return true;
+      case 'INT':
+        return int.tryParse(value) != null;
+      case 'REAL':
+        final number = double.tryParse(value);
+        return number != null && number.isFinite;
+      case 'BOOLEAN':
+        return const {'0', '1', 'TRUE', 'FALSE'}.contains(value.toUpperCase());
+      case 'DD/MM/YY':
+        final match =
+            RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})$').firstMatch(value);
+        if (match == null) return false;
+        final day = int.parse(match.group(1)!);
+        final month = int.parse(match.group(2)!);
+        final year = int.parse(match.group(3)!);
+        final date = DateTime(year, month, day);
+        return date.year == year && date.month == month && date.day == day;
+      default:
+        return false;
+    }
   }
 
   List<Map<String, String>> _parsedScaleClasses() {

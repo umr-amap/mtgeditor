@@ -20,10 +20,23 @@ class PlantCreateApp extends StatelessWidget {
 }
 
 class TabBarScreen extends StatefulWidget {
-  const TabBarScreen({super.key, required this.database, this.onBackToPlants});
+  const TabBarScreen({
+    super.key,
+    required this.database,
+    this.onBackToPlants,
+    this.initialTab = 0,
+    this.organic,
+    this.initialTree,
+    this.initialOrganicData,
+  }) : assert(initialTab >= 0 && initialTab < 3),
+       assert(organic == null || initialTree != null);
 
   final AppDatabase database;
   final void Function()? onBackToPlants;
+  final int initialTab;
+  final OrganicEntry? organic;
+  final MTGTree? initialTree;
+  final Organic? initialOrganicData;
 
   @override
   State<TabBarScreen> createState() => _TabBarState();
@@ -35,12 +48,17 @@ class _TabBarState extends State<TabBarScreen> {
   int _selectedTab = 0;
   String? _scale;
   String? _plantName;
+  Organic? _organicData;
   late final MTGTree _tree;
 
   @override
   void initState() {
     super.initState();
-    _tree = MTGTree();
+    _selectedTab = widget.initialTab;
+    _tree = widget.initialTree ?? MTGTree();
+    _plantName = widget.organic?.name;
+    _organicData = widget.initialOrganicData;
+    _scale = _tree.getRoot()?.getScale()?.getSymbol();
   }
 
   void _goToNextTab() {
@@ -52,6 +70,12 @@ class _TabBarState extends State<TabBarScreen> {
   }
 
   void _goToPreviousTab() {
+    if (widget.organic != null && _selectedTab == 1) {
+      widget.onBackToPlants?.call();
+      if (widget.onBackToPlants == null) Navigator.pop(context);
+      return;
+    }
+
     if (_selectedTab > 0) {
       setState(() {
         _selectedTab--;
@@ -74,11 +98,19 @@ class _TabBarState extends State<TabBarScreen> {
 
   Future<void> _savePlant() async {
     final name = _plantName;
-    if (name == null || name.trim().isEmpty || _scale == null) {
+    if (name == null ||
+        name.trim().isEmpty ||
+        (widget.organic == null && _scale == null)) {
       return;
     }
 
-    await widget.database.saveOrganic(name: name, mtgTree: _tree);
+    await widget.database.saveOrganic(
+      id: widget.organic?.id,
+      name: name,
+      species: widget.organic?.species,
+      mtgTree: _tree,
+      organicData: _organicData,
+    );
     if (!mounted) return;
     widget.onBackToPlants?.call();
     if (widget.onBackToPlants == null) {
@@ -104,7 +136,9 @@ class _TabBarState extends State<TabBarScreen> {
           .replaceFirst(RegExp(r'\.mtg$', caseSensitive: false), '')
           .trim();
       if (name.isEmpty) {
-        throw const FormatException('Le fichier ne contient pas de nom valide.');
+        throw const FormatException(
+          'Le fichier ne contient pas de nom valide.',
+        );
       }
 
       final parsedData = await Reader(path: path).read();
@@ -150,14 +184,20 @@ class _TabBarState extends State<TabBarScreen> {
     for (final node in nodes) {
       final id = node.getId();
       if (id == null || id.trim().isEmpty) {
-        throw const FormatException('Un nœud MTG ne possède pas d’identifiant.');
+        throw const FormatException(
+          'Un nœud MTG ne possède pas d’identifiant.',
+        );
       }
       nodesById[id] = node;
     }
 
     for (final node in nodes.skip(1)) {
-      final parent = node.getParent() ?? root;
-      parent.addDescendant(node, connexion: node.getConnexion());
+      final parent = node.getParent();
+      if (parent == null) {
+        root.addDescendant(node, connexion: node.getConnexion());
+      } else if (!(parent.getDescendants()?.contains(node) ?? false)) {
+        parent.addDescendant(node, connexion: node.getConnexion());
+      }
     }
 
     return MTGTree(
@@ -199,7 +239,8 @@ class _TabBarState extends State<TabBarScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12.0),
               child: Row(
                 children: [
-                  _buildTab(label: 'Templates', index: 0),
+                  if (widget.organic == null)
+                    _buildTab(label: 'Templates', index: 0),
                   _buildTab(label: 'Propriétés', index: 1),
                   _buildTab(label: 'Topologie', index: 2),
                 ],
@@ -210,23 +251,44 @@ class _TabBarState extends State<TabBarScreen> {
               child: IndexedStack(
                 index: _selectedTab,
                 children: [
+                  if (widget.organic == null)
                     TemplateView(
-                    onContinue: (scale) {
-                      _scale = scale;
-                      _goToNextTab();
-                    },
-                    onImport: _importMTG,
-                  ),
+                      onContinue: (scale) {
+                        _scale = scale;
+                        _goToNextTab();
+                      },
+                      onImport: _importMTG,
+                    )
+                  else
+                    const SizedBox.shrink(),
                   ProprieteView(
+                    initialName: widget.organic?.name,
+                    initialOrganic: widget.initialOrganicData,
+                    onSubmit: (result) {
+                      _organicData = result.organic;
+                    },
                     onContinue: (name) {
+                      if (widget.organic == null && _scale == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              "Choisissez une échelle dans l’onglet Templates avant de continuer.",
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+
                       _plantName = name;
-                      final root = MTGNode(
-                        id: name.trim(),
-                        scale: MTGScale(symbol: _scale),
-                      );
-                      _tree
-                        ..setRoot(root)
-                        ..setNodes({root.getId()!: root});
+                      if (widget.organic == null) {
+                        final root = MTGNode(
+                          id: name.trim(),
+                          scale: MTGScale(symbol: _scale),
+                        );
+                        _tree
+                          ..setRoot(root)
+                          ..setNodes({root.getId()!: root});
+                      }
                       _goToNextTab();
                     },
                   ),

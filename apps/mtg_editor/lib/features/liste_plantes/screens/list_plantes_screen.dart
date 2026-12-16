@@ -1,3 +1,4 @@
+import 'package:backend_mtg/backend_mtg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:mtg_editor/features/parametres/screens/archive.dart';
@@ -25,6 +26,9 @@ class _ListPlantesScreenState extends State<ListPlantesScreen> {
   String _searchQuery = '';
   int _selectedIndex = 0;
   int _creationVersion = 0;
+  int _creationInitialTab = 0;
+  OrganicEntry? _editingOrganic;
+  Future<Organic?>? _editingOrganicFuture;
 
   @override
   void initState() {
@@ -32,12 +36,29 @@ class _ListPlantesScreenState extends State<ListPlantesScreen> {
   }
 
   void _showPlantList() {
-    setState(() => _selectedIndex = 0);
+    setState(() {
+      _selectedIndex = 0;
+      _editingOrganic = null;
+      _editingOrganicFuture = null;
+    });
   }
 
-  void _startPlantCreation() {
+  void _startPlantCreation({int initialTab = 0}) {
     setState(() {
       _creationVersion++;
+      _creationInitialTab = initialTab;
+      _editingOrganic = null;
+      _editingOrganicFuture = null;
+      _selectedIndex = 1;
+    });
+  }
+
+  void _startPlantModification(OrganicEntry organic) {
+    setState(() {
+      _creationVersion++;
+      _creationInitialTab = 1;
+      _editingOrganic = organic;
+      _editingOrganicFuture = widget.database.loadOrganicData(organic.id);
       _selectedIndex = 1;
     });
   }
@@ -96,7 +117,10 @@ class _ListPlantesScreenState extends State<ListPlantesScreen> {
                         color: Colors.redAccent,
                         child: const Icon(Icons.delete),
                       ),
-                      child: plants[index].toWidget(context),
+                      child: plants[index].toWidget(
+                        context,
+                        onTap: () => _startPlantModification(plants[index]),
+                      ),
                       onDismissed: (DismissDirection direction) {
                         widget.database.deleteOrganic(plants[index].id);
                         ArchiveApp.add(plants[index]);
@@ -109,6 +133,74 @@ class _ListPlantesScreenState extends State<ListPlantesScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildPlantEditor() {
+    final organic = _editingOrganic;
+    if (organic == null) {
+      return TabBarScreen(
+        database: widget.database,
+        initialTab: _creationInitialTab,
+        onBackToPlants: _showPlantList,
+      );
+    }
+
+    return FutureBuilder<Organic?>(
+      future: _editingOrganicFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Impossible de charger la plante : ${snapshot.error}'),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: _showPlantList,
+                    child: const Text('Retour aux plantes'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final organicData = snapshot.data;
+        if (organicData == null) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Aucun arbre MTG enregistré pour ${organic.name}.'),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: _showPlantList,
+                    child: const Text('Retour aux plantes'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return TabBarScreen(
+          key: ValueKey('edit-${organic.id}'),
+          database: widget.database,
+          organic: organic,
+          initialTree: organicData.getMtgTree(0) ?? MTGTree(),
+          initialOrganicData: organicData,
+          initialTab: 1,
+          onBackToPlants: _showPlantList,
+        );
+      },
     );
   }
 
@@ -146,10 +238,7 @@ class _ListPlantesScreenState extends State<ListPlantesScreen> {
           _buildPlantList(),
           KeyedSubtree(
             key: ValueKey(_creationVersion),
-            child: TabBarScreen(
-              database: widget.database,
-              onBackToPlants: _showPlantList,
-            ),
+            child: _buildPlantEditor(),
           ),
           EcranSettings(database: widget.database),
         ],

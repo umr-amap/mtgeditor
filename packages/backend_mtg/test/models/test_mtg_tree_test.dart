@@ -160,6 +160,77 @@ void main() {
       expect(tree.getNodeById('middle'), same(middle));
     });
 
+    test('removes a middle node and promotes its children in place', () {
+      final tree = MTGTree();
+      final parent = MTGNode(id: 'parent');
+      final previous = MTGNode(id: 'previous');
+      final middle = MTGNode(id: 'middle');
+      final firstChild = MTGNode(id: 'first-child');
+      final secondChild = MTGNode(id: 'second-child');
+      final following = MTGNode(id: 'following');
+      parent
+        ..addDescendant(previous)
+        ..addDescendant(middle)
+        ..addDescendant(following);
+      middle
+        ..addDescendant(firstChild, connexion: '+')
+        ..addDescendant(secondChild, connexion: '<');
+      for (final node in [
+        parent,
+        previous,
+        middle,
+        firstChild,
+        secondChild,
+        following,
+      ]) {
+        tree.addNode(node);
+      }
+
+      tree.delMiddleNode(middle);
+
+      expect(parent.getDescendants(), [
+        previous,
+        firstChild,
+        secondChild,
+        following,
+      ]);
+      expect(firstChild.getParent(), same(parent));
+      expect(secondChild.getParent(), same(parent));
+      expect(firstChild.getConnexion(), '+');
+      expect(secondChild.getConnexion(), '<');
+      expect(middle.getParent(), isNull);
+      expect(middle.getDescendants(), isNull);
+      expect(tree.getNodeById('middle'), isNull);
+    });
+
+    test('removes a node with no children', () {
+      final parent = MTGNode(id: 'parent');
+      final middle = MTGNode(id: 'middle');
+      final child = MTGNode(id: 'child');
+      parent
+        ..addDescendant(middle)
+        ..addDescendant(child);
+      final tree = MTGTree(nodes: {'middle': middle});
+
+      tree.delMiddleNode(middle);
+
+      expect(parent.getDescendants(), [child]);
+      expect(tree.getNodeById('middle'), isNull);
+    });
+
+    test('rejects removing a node that is not attached to its parent', () {
+      final parent = MTGNode(id: 'parent');
+      final middle = MTGNode(id: 'middle', parent: parent);
+      final child = MTGNode(id: 'child');
+      middle.addDescendant(child);
+      final tree = MTGTree(nodes: {'middle': middle, 'child': child});
+
+      expect(() => tree.delMiddleNode(middle), throwsArgumentError);
+      expect(middle.getDescendants(), [child]);
+      expect(child.getParent(), same(middle));
+      expect(tree.getNodeById('middle'), same(middle));
+    });
+
     test('rejects inserting a node when the child is not attached to parent', () {
       final tree = MTGTree();
       final parent = MTGNode(id: 'parent');

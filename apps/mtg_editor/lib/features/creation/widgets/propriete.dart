@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:backend_mtg/backend_mtg.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mtg_editor/features/creation/widgets/map.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
@@ -8,10 +9,26 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mtg_editor/features/parametres/screens/mytheme.dart';
 
+class ProprieteResult {
+  final String name;
+  final Organic organic;
+
+  const ProprieteResult({required this.name, required this.organic});
+}
+
 class ProprieteView extends StatefulWidget {
   final ValueChanged<String> onContinue;
+  final String? initialName;
+  final Organic? initialOrganic;
+  final ValueChanged<ProprieteResult>? onSubmit;
 
-  const ProprieteView({super.key, required this.onContinue});
+  const ProprieteView({
+    super.key,
+    required this.onContinue,
+    this.initialName,
+    this.initialOrganic,
+    this.onSubmit,
+  });
 
   @override
   State<ProprieteView> createState() => _MyFormState();
@@ -21,6 +38,7 @@ class _MyFormState extends State<ProprieteView> {
   final _formKey = GlobalKey<FormBuilderState>();
   final TextEditingController _textFieldController = TextEditingController();
   final List<FormBuilderTextField> _attributeFields = [];
+  final Map<String, String> _attributeNames = {};
   late Future<List<FormBuilderTextField>> _attributesFuture;
   final List<Uint8List> _images = [];
   final _picker = ImagePicker();
@@ -30,8 +48,36 @@ class _MyFormState extends State<ProprieteView> {
   @override
   void initState() {
     super.initState();
+    final organic = widget.initialOrganic;
+    _location = LatLng(
+      organic?.getLatitude() ?? _location.latitude,
+      organic?.getLongitude() ?? _location.longitude,
+    );
+    _images.addAll(
+      organic?.getImagesData()?.map(Uint8List.fromList) ?? const [],
+    );
+    final initialAttributes = organic?.getAttributes() ?? {};
+    for (final entry in initialAttributes.entries) {
+      if (_fixedAttributeNames.containsKey(entry.key)) continue;
+      final attribute = entry.value;
+      final fieldName = entry.key;
+      _attributeNames[fieldName] = attribute.getName() ?? entry.key;
+      _attributeFields.add(
+        FormBuilderTextField(
+          name: fieldName,
+          initialValue: attribute.getValue()?.toString(),
+          decoration: InputDecoration(labelText: _attributeNames[fieldName]),
+        ),
+      );
+    }
     _attributesFuture = Future.value(_attributeFields);
   }
+
+  static const _fixedAttributeNames = {
+    'height': 'Hauteur',
+    'diameter': 'Diamètre',
+    'leaf_surface': 'Surface des feuilles',
+  };
 
   @override
   void dispose() {
@@ -213,12 +259,18 @@ class _MyFormState extends State<ProprieteView> {
       return;
     }
 
+    var index = _attributeFields.length + 1;
+    var fieldName = 'nature_$index';
+    while (_attributeNames.containsKey(fieldName)) {
+      fieldName = 'nature_${++index}';
+    }
     final field = FormBuilderTextField(
-      name: 'nature_${_attributeFields.length + 1}',
+      name: fieldName,
       decoration: InputDecoration(labelText: label),
     );
 
     setState(() {
+      _attributeNames[field.name] = label;
       _attributeFields.add(field);
       _attributesFuture = Future.value(
         List<FormBuilderTextField>.unmodifiable(_attributeFields),
@@ -257,8 +309,76 @@ class _MyFormState extends State<ProprieteView> {
       return;
     }
 
-    widget.onContinue((formState.value['id'] as String).trim());
+    final values = formState.value;
+    final name = (values['id'] as String).trim();
+    final attributes = <String, AttributesOrganic>{};
+    for (final entry in _fixedAttributeNames.entries) {
+      _addAttribute(attributes, entry.key, entry.value, values[entry.key]);
+    }
+    for (final entry in _attributeNames.entries) {
+      _addAttribute(attributes, entry.key, entry.value, values[entry.key]);
+    }
+
+    final locationText = values['localisation'] as String;
+    final coordinates = locationText.split(',');
+    final location = _converterLatLng(
+      coordinates.first.trim(),
+      coordinates.last.trim(),
+    );
+    final organic = Organic(
+      name,
+      location.longitude,
+      location.latitude,
+      widget.initialOrganic?.getImagesUrls(),
+      widget.initialOrganic?.getMtgTrees(),
+      attributes,
+      imagesData: _images.map(Uint8List.fromList).toList(),
+    );
+    widget.onSubmit?.call(ProprieteResult(name: name, organic: organic));
+    widget.onContinue(name);
   }
+
+  void _addAttribute(
+    Map<String, AttributesOrganic> attributes,
+    String key,
+    String label,
+    Object? rawValue,
+  ) {
+    final value = rawValue?.toString().trim() ?? '';
+    if (value.isEmpty) return;
+
+    final intValue = int.tryParse(value);
+    final doubleValue = double.tryParse(value);
+    final parsedValue = intValue ?? doubleValue ?? value;
+    final type = parsedValue is int
+        ? MTGAttributeType.Int
+        : parsedValue is double
+        ? MTGAttributeType.double
+        : MTGAttributeType.String;
+    attributes[key] = AttributesOrganic(
+      key,
+      label,
+      null,
+      value: parsedValue,
+      type: type,
+    );
+  }
+
+  String _formatCoordinate(double value, {required bool latitude}) {
+    final direction = latitude
+        ? (value < 0 ? 'S' : 'N')
+        : (value < 0 ? 'O' : 'E');
+    final totalSeconds = (value.abs() * 3600).round();
+    final degrees = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    return '$degrees°${minutes.toString().padLeft(2, '0')}\''
+        '${seconds.toString().padLeft(2, '0')}"$direction';
+  }
+
+  String get _initialLocation =>
+      '${_formatCoordinate(_location.latitude, latitude: true)}, '
+      '${_formatCoordinate(_location.longitude, latitude: false)}';
 
   LatLng _converterLatLng(String latitude, String longitude) {
     final latitudeCoordinate = _parseDmsCoordinate(latitude, 'latitude');
@@ -351,6 +471,8 @@ class _MyFormState extends State<ProprieteView> {
                 const SizedBox(height: 16.0),
                 FormBuilderTextField(
                   name: 'id',
+                  initialValue:
+                      widget.initialName ?? widget.initialOrganic?.getTag(),
                   decoration: const InputDecoration(
                     labelText: 'Nom',
                     hintText: 'Nom de la plante',
@@ -361,17 +483,29 @@ class _MyFormState extends State<ProprieteView> {
                 ),
                 const SizedBox(height: 8),
                 FormBuilderTextField(
-                  name: '1',
+                  name: 'height',
+                  initialValue: widget.initialOrganic
+                      ?.getAttribute('height')
+                      ?.getValue()
+                      ?.toString(),
                   decoration: const InputDecoration(labelText: 'Hauteur'),
                 ),
                 const SizedBox(height: 8),
                 FormBuilderTextField(
-                  name: '2',
+                  name: 'diameter',
+                  initialValue: widget.initialOrganic
+                      ?.getAttribute('diameter')
+                      ?.getValue()
+                      ?.toString(),
                   decoration: const InputDecoration(labelText: 'Diamètre'),
                 ),
                 const SizedBox(height: 8),
                 FormBuilderTextField(
-                  name: '3',
+                  name: 'leaf_surface',
+                  initialValue: widget.initialOrganic
+                      ?.getAttribute('leaf_surface')
+                      ?.getValue()
+                      ?.toString(),
                   decoration: const InputDecoration(
                     labelText: 'Surface des feuilles',
                   ),
@@ -428,10 +562,27 @@ class _MyFormState extends State<ProprieteView> {
                 MapScreen(position: _location),
                 const SizedBox(height: 8.0),
                 FormBuilderTextField(
-                  // TODO : Ajout une sécurité pour une localisation valide
                   name: 'localisation',
-                  initialValue: '48°51\'24"N, 2°21\'08"E',
+                  initialValue: _initialLocation,
                   onChanged: _onLocationChanged,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'La localisation est obligatoire.';
+                    }
+                    final coordinates = value.split(',');
+                    if (coordinates.length != 2) {
+                      return 'Saisissez latitude et longitude.';
+                    }
+                    try {
+                      _converterLatLng(
+                        coordinates[0].trim(),
+                        coordinates[1].trim(),
+                      );
+                    } on FormatException {
+                      return 'Format de coordonnées invalide.';
+                    }
+                    return null;
+                  },
                   decoration: const InputDecoration(labelText: 'Localisation'),
                 ),
                 const SizedBox(height: 20.0),
