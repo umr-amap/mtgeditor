@@ -23,6 +23,12 @@ class TopologyCanvas extends StatelessWidget {
       animation: controller,
       builder: (context, _) {
         final nodes = controller.nodes;
+        final painter = TopologyPainter(
+          nodes: nodes,
+          positions: controller.positions,
+          selectedRelationChildId: controller.selectedRelationChildId,
+        );
+        final nodeColors = painter.nodeColors;
         return InteractiveViewer(
           constrained: false,
           boundaryMargin: const EdgeInsets.all(500),
@@ -34,25 +40,15 @@ class TopologyCanvas extends StatelessWidget {
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: Builder(
-                    builder: (context) {
-                      final painter = TopologyPainter(
-                        nodes: nodes,
-                        positions: controller.positions,
-                        selectedRelationChildId:
-                            controller.selectedRelationChildId,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.deferToChild,
+                    onTapDown: (details) {
+                      final relation = painter.relationAt(
+                        details.localPosition,
                       );
-                      return GestureDetector(
-                        behavior: HitTestBehavior.deferToChild,
-                        onTapDown: (details) {
-                          final relation = painter.relationAt(
-                            details.localPosition,
-                          );
-                          if (relation != null) onRelationTap(relation);
-                        },
-                        child: CustomPaint(painter: painter),
-                      );
+                      if (relation != null) onRelationTap(relation);
                     },
+                    child: CustomPaint(painter: painter),
                   ),
                 ),
                 for (final child in nodes)
@@ -108,6 +104,7 @@ class TopologyCanvas extends StatelessWidget {
                         child: NodeWidget(
                           node: node,
                           selected: controller.selectedNodeId == node.getId(),
+                          color: nodeColors[node] ?? const Color(0xFF222222),
                           onTap: () => onNodeTap(node),
                         ),
                       ),

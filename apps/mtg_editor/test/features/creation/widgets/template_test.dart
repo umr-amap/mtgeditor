@@ -1,6 +1,7 @@
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mtg_editor/features/addon/notification_toast.dart';
 import 'package:mtg_editor/features/creation/widgets/template.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 
@@ -12,7 +13,12 @@ void main() {
     await mockNetworkImagesFor(() async {
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(body: TemplateView(onContinue: onContinue)),
+          home: Scaffold(
+            body: TemplateView(
+              onContinue: onContinue,
+              onImport: (_) async {},
+            ),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -58,5 +64,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(selectedScale, 'Phytomère');
+  });
+
+  testWidgets('affiche immédiatement la nouvelle notification', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                ElevatedButton(
+                  onPressed: () => NotificationToast.show(
+                    context,
+                    isSuccess: true,
+                    message: 'Import terminé',
+                  ),
+                  child: const Text('Afficher le succès'),
+                ),
+                ElevatedButton(
+                  onPressed: () => NotificationToast.show(
+                    context,
+                    isSuccess: false,
+                    message: 'Fichier MTG invalide',
+                  ),
+                  child: const Text('Afficher l’erreur'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Afficher le succès'));
+    await tester.pump();
+    expect(find.text('Import terminé'), findsOneWidget);
+
+    await tester.tap(find.text('Afficher l’erreur'));
+    await tester.pump();
+
+    expect(find.text('Fichier MTG invalide'), findsOneWidget);
+    expect(find.text('Import terminé'), findsNothing);
+    expect(
+      tester.widget<SnackBar>(find.byType(SnackBar)).behavior,
+      SnackBarBehavior.floating,
+    );
   });
 }

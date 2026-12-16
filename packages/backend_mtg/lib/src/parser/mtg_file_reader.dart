@@ -5,6 +5,7 @@ import '../models/mtg_description.dart';
 import '../models/mtg_node.dart';
 import '../models/mtg_scale.dart';
 import 'mtg_parser.dart';
+
 /// Lit un fichier MTG et construit les objets correspondant à ses données.
 class Reader {
   final String path;
@@ -12,14 +13,12 @@ class Reader {
   const Reader({
     required this.path,
   });
+
 /// Lit et analyse le fichier, puis renvoie les nœuds, classes,
 /// descriptions et attributs sous forme de listes.
   Future<Map<String, dynamic>> read() async {
     final lines = await File(path).readAsLines();
-
-    final parser = MTGParser(
-      lines: lines,
-    );
+    final parser = MTGParser(lines: lines);
     List<MTGAttribute> attributes = [];
     List<MTGDescription> descriptions = [];
     List<MTGNode> nodes = [];
@@ -37,6 +36,10 @@ class Reader {
       classes.add(
           MTGScale(symbol: row['SYMBOL'], echelle: int.parse(row['SCALE']!)));
     }
+    final scalesBySymbol = <String, MTGScale>{
+      for (final scale in classes)
+        if (scale.getSymbol() case final String symbol) symbol: scale,
+    };
     final description = result['description'] as Map<int, dynamic>;
     for (final entry in description.entries.skip(1)) {
       final row = entry.value as Map<String, String>;
@@ -52,27 +55,38 @@ class Reader {
           operation: row['RELTYPE'],
           limite: lim));
     }
-    MTGNode? dernier_regle = null;
+    final lastNodeByScale = <int, MTGNode>{};
+    final lastRuleByScale = <int, MTGNode>{};
     final mtgRow = result['mtg'] as Map<int, dynamic>;
     for (final entry in mtgRow.entries) {
       final row = entry.value as Map<String, String?>;
       final entityCode = _parseEntityCode(row['ENTITY-CODE']!);
+      final scale = scalesBySymbol[row['SCALE-SYMBOL']];
       final node = MTGNode(
         id: entityCode.id,
+        scale: scale,
         attributes: {},
         connexion: entityCode.connexion,
       );
 
-      if (entityCode.hasRule && dernier_regle != null) {
-        node.setParent(dernier_regle);
-        dernier_regle = node;
-      } else if (entityCode.hasRule && dernier_regle == null) {
-        node.setParent(null);
-        dernier_regle = node;
-      } else if (nodes.isNotEmpty) {
-        node.setParent(nodes.last);
+      final scaleLevel = scale?.getEchelle();
+      MTGNode? parent;
+      if (scaleLevel == null) {
+        parent = nodes.isEmpty ? null : nodes.last;
+      } else if (entityCode.connexion == '/') {
+        parent = _previousLowerScaleNode(nodes, scaleLevel);
+      } else if (entityCode.hasRule) {
+        parent = lastRuleByScale[scaleLevel] ?? lastNodeByScale[scaleLevel];
       } else {
-        node.setParent(null);
+        parent = lastNodeByScale[scaleLevel];
+      }
+      parent?.addDescendant(node, connexion: entityCode.connexion);
+
+      if (scaleLevel != null) {
+        lastNodeByScale[scaleLevel] = node;
+        if (entityCode.hasRule) {
+          lastRuleByScale[scaleLevel] = node;
+        }
       }
 
       for (final attribute in attributes) {
@@ -95,6 +109,17 @@ class Reader {
       'features': attributes,
     };
   }
+
+  MTGNode? _previousLowerScaleNode(List<MTGNode> nodes, int scaleLevel) {
+    for (final candidate in nodes.reversed) {
+      final candidateScale = candidate.getScale()?.getEchelle();
+      if (candidateScale != null && candidateScale < scaleLevel) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
 /// Convertit un nom de type MTG en type d'attribut.
 /// Lève une [FormatException] si le type n'est pas pris en charge.
   MTGAttributeType parseAttributeType(String rawType) {
@@ -111,6 +136,7 @@ class Reader {
         throw FormatException('Type MTG non pris en charge : $rawType');
     }
   }
+
 /// Renvoie les classes dont le symbole est présent dans [symbol].
   List<MTGScale> parseSymbols(String symbol, List<MTGScale> classes) {
     List<MTGScale> result = [];
@@ -121,6 +147,7 @@ class Reader {
     }
     return result;
   }
+
 /// Sépare le code d'entité en identifiant, connexion éventuelle
 /// et indicateur de règle.
   ({String id, String? connexion, bool hasRule}) _parseEntityCode(
@@ -139,7 +166,7 @@ class Reader {
       code = code.substring(1);
     }
 
-    // In this format '/' is both the connection symbol and part of the id.
+    // In the format '/' is both the connection symbol and part of the id.
     final id = code;
     return (id: id, connexion: connexion, hasRule: hasRule);
   }

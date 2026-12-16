@@ -88,6 +88,28 @@ void main() {
       );
     });
 
+    test('rattache les nœuds selon leur échelle et leur contexte', () {
+      final nodes = result['nodes'] as List<MTGNode>;
+
+      expect(nodes.map((node) => node.getScale()?.getSymbol()).toList(), [
+        r'$',
+        'Individual',
+        'Axis',
+        'Internode',
+        'Leaf',
+        'Internode',
+        'Leaf',
+      ]);
+      expect(nodes[1].getParent(), same(nodes[0]));
+      expect(nodes[2].getParent(), same(nodes[1]));
+      expect(nodes[3].getParent(), same(nodes[2]));
+      expect(nodes[4].getParent(), same(nodes[3]));
+      expect(nodes[5].getParent(), same(nodes[3]));
+      expect(nodes[6].getParent(), same(nodes[5]));
+      expect(nodes[3].getDescendants(), contains(nodes[4]));
+      expect(nodes[5].getDescendants(), contains(nodes[6]));
+    });
+
     test('associe les valeurs de caractéristiques aux entités concernées', () {
       final nodes = result['nodes'] as List<MTGNode>;
       final attributes = nodes[3].getAttributes()!;

@@ -150,7 +150,7 @@ class TopologyController extends ChangeNotifier {
   }
 
   bool setRelationType({required MTGNode child, required String connexion}) {
-    if ((connexion != '<' && connexion != '+') ||
+    if ((connexion != '<' && connexion != '+' && connexion != '/') ||
         child.getParent() == null ||
         !nodes.any((node) => identical(node, child))) {
       return false;
@@ -174,8 +174,12 @@ class TopologyController extends ChangeNotifier {
     if (id == null ||
         id.isEmpty ||
         nodes.any((existingNode) => existingNode.getId() == id) ||
-        (parentConnexion != '<' && parentConnexion != '+') ||
-        (childConnexion != '<' && childConnexion != '+') ||
+        (parentConnexion != '<' &&
+            parentConnexion != '+' &&
+            parentConnexion != '/') ||
+        (childConnexion != '<' &&
+            childConnexion != '+' &&
+            childConnexion != '/') ||
         !identical(child.getParent(), parent) ||
         !nodes.any((existingNode) => identical(existingNode, parent)) ||
         !nodes.any((existingNode) => identical(existingNode, child))) {

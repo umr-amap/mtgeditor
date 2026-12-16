@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:backend_mtg/backend_mtg.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mtg_editor/database/app_database.dart';
+import 'package:mtg_editor/features/addon/notification_toast.dart';
 
 import '../widgets/template.dart';
 import '../widgets/propriete.dart';
@@ -116,6 +118,96 @@ class _TabBarState extends State<TabBarScreen> {
     }
   }
 
+  Future<void> _importMTG(PlatformFile file) async {
+    try {
+      if (!file.name.toLowerCase().endsWith('.mtg')) {
+        throw const FormatException('Le fichier doit avoir l’extension .mtg.');
+      }
+
+      final path = file.path;
+      if (path == null || path.isEmpty) {
+        throw const FormatException(
+          'Cette plateforme ne fournit pas de chemin de fichier. '
+          'Le lecteur MTG actuel nécessite un chemin local.',
+        );
+      }
+
+      final name = file.name
+          .replaceFirst(RegExp(r'\.mtg$', caseSensitive: false), '')
+          .trim();
+      if (name.isEmpty) {
+        throw const FormatException(
+          'Le fichier ne contient pas de nom valide.',
+        );
+      }
+
+      final parsedData = await Reader(path: path).read();
+      final importedTree = _buildImportedTree(parsedData);
+      await widget.database.saveOrganic(name: name, mtgTree: importedTree);
+
+      if (!mounted) return;
+      NotificationToast.show(
+        context,
+        isSuccess: true,
+        message: 'Le fichier « $name » a été importé.',
+      );
+      if (widget.onBackToPlants != null) {
+        widget.onBackToPlants!();
+      } else {
+        Navigator.pop(context);
+      }
+    } on FormatException catch (error) {
+      if (!mounted) return;
+      NotificationToast.show(
+        context,
+        isSuccess: false,
+        message: 'Fichier MTG invalide : ${error.message}',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      NotificationToast.show(
+        context,
+        isSuccess: false,
+        message: 'Impossible d’importer le fichier MTG : $error',
+      );
+    }
+  }
+
+  MTGTree _buildImportedTree(Map<String, dynamic> parsedData) {
+    final nodes = parsedData['nodes'] as List<MTGNode>;
+    if (nodes.isEmpty) {
+      throw const FormatException('Le fichier ne contient aucun nœud MTG.');
+    }
+
+    final root = nodes.first;
+    final nodesById = <String, MTGNode>{};
+    for (final node in nodes) {
+      final id = node.getId();
+      if (id == null || id.trim().isEmpty) {
+        throw const FormatException(
+          'Un nœud MTG ne possède pas d’identifiant.',
+        );
+      }
+      nodesById[id] = node;
+    }
+
+    for (final node in nodes.skip(1)) {
+      final parent = node.getParent();
+      if (parent == null) {
+        root.addDescendant(node, connexion: node.getConnexion());
+      } else if (!(parent.getDescendants()?.contains(node) ?? false)) {
+        parent.addDescendant(node, connexion: node.getConnexion());
+      }
+    }
+
+    return MTGTree(
+      scales: parsedData['classes'] as List<MTGScale>,
+      root: root,
+      nodes: nodesById,
+      description: parsedData['description'] as List<MTGDescription>,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -165,6 +257,7 @@ class _TabBarState extends State<TabBarScreen> {
                         _scale = scale;
                         _goToNextTab();
                       },
+                      onImport: _importMTG,
                     )
                   else
                     const SizedBox.shrink(),
