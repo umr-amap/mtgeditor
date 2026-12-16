@@ -430,7 +430,16 @@ class $OrganicPayloadsTable extends OrganicPayloads
         requiredDuringInsert: true,
       ).withConverter<MTGTree>($OrganicPayloadsTable.$convertermtgData);
   @override
-  List<GeneratedColumn> get $columns => [organicId, mtgData];
+  late final GeneratedColumnWithTypeConverter<Organic?, String> organicData =
+      GeneratedColumn<String>(
+        'organic_data',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Organic?>($OrganicPayloadsTable.$converterorganicDatan);
+  @override
+  List<GeneratedColumn> get $columns => [organicId, mtgData, organicData];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -468,6 +477,12 @@ class $OrganicPayloadsTable extends OrganicPayloads
           data['${effectivePrefix}mtg_data'],
         )!,
       ),
+      organicData: $OrganicPayloadsTable.$converterorganicDatan.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}organic_data'],
+        ),
+      ),
     );
   }
 
@@ -478,12 +493,21 @@ class $OrganicPayloadsTable extends OrganicPayloads
 
   static TypeConverter<MTGTree, String> $convertermtgData =
       const MtgTreeConverter();
+  static TypeConverter<Organic, String> $converterorganicData =
+      const OrganicDataConverter();
+  static TypeConverter<Organic?, String?> $converterorganicDatan =
+      NullAwareTypeConverter.wrap($converterorganicData);
 }
 
 class OrganicPayload extends DataClass implements Insertable<OrganicPayload> {
   final int organicId;
   final MTGTree mtgData;
-  const OrganicPayload({required this.organicId, required this.mtgData});
+  final Organic? organicData;
+  const OrganicPayload({
+    required this.organicId,
+    required this.mtgData,
+    this.organicData,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -493,6 +517,11 @@ class OrganicPayload extends DataClass implements Insertable<OrganicPayload> {
         $OrganicPayloadsTable.$convertermtgData.toSql(mtgData),
       );
     }
+    if (!nullToAbsent || organicData != null) {
+      map['organic_data'] = Variable<String>(
+        $OrganicPayloadsTable.$converterorganicDatan.toSql(organicData),
+      );
+    }
     return map;
   }
 
@@ -500,6 +529,9 @@ class OrganicPayload extends DataClass implements Insertable<OrganicPayload> {
     return OrganicPayloadsCompanion(
       organicId: Value(organicId),
       mtgData: Value(mtgData),
+      organicData: organicData == null && nullToAbsent
+          ? const Value.absent()
+          : Value(organicData),
     );
   }
 
@@ -511,6 +543,7 @@ class OrganicPayload extends DataClass implements Insertable<OrganicPayload> {
     return OrganicPayload(
       organicId: serializer.fromJson<int>(json['organicId']),
       mtgData: serializer.fromJson<MTGTree>(json['mtgData']),
+      organicData: serializer.fromJson<Organic?>(json['organicData']),
     );
   }
   @override
@@ -519,17 +552,26 @@ class OrganicPayload extends DataClass implements Insertable<OrganicPayload> {
     return <String, dynamic>{
       'organicId': serializer.toJson<int>(organicId),
       'mtgData': serializer.toJson<MTGTree>(mtgData),
+      'organicData': serializer.toJson<Organic?>(organicData),
     };
   }
 
-  OrganicPayload copyWith({int? organicId, MTGTree? mtgData}) => OrganicPayload(
+  OrganicPayload copyWith({
+    int? organicId,
+    MTGTree? mtgData,
+    Value<Organic?> organicData = const Value.absent(),
+  }) => OrganicPayload(
     organicId: organicId ?? this.organicId,
     mtgData: mtgData ?? this.mtgData,
+    organicData: organicData.present ? organicData.value : this.organicData,
   );
   OrganicPayload copyWithCompanion(OrganicPayloadsCompanion data) {
     return OrganicPayload(
       organicId: data.organicId.present ? data.organicId.value : this.organicId,
       mtgData: data.mtgData.present ? data.mtgData.value : this.mtgData,
+      organicData: data.organicData.present
+          ? data.organicData.value
+          : this.organicData,
     );
   }
 
@@ -537,49 +579,58 @@ class OrganicPayload extends DataClass implements Insertable<OrganicPayload> {
   String toString() {
     return (StringBuffer('OrganicPayload(')
           ..write('organicId: $organicId, ')
-          ..write('mtgData: $mtgData')
+          ..write('mtgData: $mtgData, ')
+          ..write('organicData: $organicData')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(organicId, mtgData);
+  int get hashCode => Object.hash(organicId, mtgData, organicData);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is OrganicPayload &&
           other.organicId == this.organicId &&
-          other.mtgData == this.mtgData);
+          other.mtgData == this.mtgData &&
+          other.organicData == this.organicData);
 }
 
 class OrganicPayloadsCompanion extends UpdateCompanion<OrganicPayload> {
   final Value<int> organicId;
   final Value<MTGTree> mtgData;
+  final Value<Organic?> organicData;
   const OrganicPayloadsCompanion({
     this.organicId = const Value.absent(),
     this.mtgData = const Value.absent(),
+    this.organicData = const Value.absent(),
   });
   OrganicPayloadsCompanion.insert({
     this.organicId = const Value.absent(),
     required MTGTree mtgData,
+    this.organicData = const Value.absent(),
   }) : mtgData = Value(mtgData);
   static Insertable<OrganicPayload> custom({
     Expression<int>? organicId,
     Expression<String>? mtgData,
+    Expression<String>? organicData,
   }) {
     return RawValuesInsertable({
       if (organicId != null) 'organic_id': organicId,
       if (mtgData != null) 'mtg_data': mtgData,
+      if (organicData != null) 'organic_data': organicData,
     });
   }
 
   OrganicPayloadsCompanion copyWith({
     Value<int>? organicId,
     Value<MTGTree>? mtgData,
+    Value<Organic?>? organicData,
   }) {
     return OrganicPayloadsCompanion(
       organicId: organicId ?? this.organicId,
       mtgData: mtgData ?? this.mtgData,
+      organicData: organicData ?? this.organicData,
     );
   }
 
@@ -594,6 +645,11 @@ class OrganicPayloadsCompanion extends UpdateCompanion<OrganicPayload> {
         $OrganicPayloadsTable.$convertermtgData.toSql(mtgData.value),
       );
     }
+    if (organicData.present) {
+      map['organic_data'] = Variable<String>(
+        $OrganicPayloadsTable.$converterorganicDatan.toSql(organicData.value),
+      );
+    }
     return map;
   }
 
@@ -601,7 +657,8 @@ class OrganicPayloadsCompanion extends UpdateCompanion<OrganicPayload> {
   String toString() {
     return (StringBuffer('OrganicPayloadsCompanion(')
           ..write('organicId: $organicId, ')
-          ..write('mtgData: $mtgData')
+          ..write('mtgData: $mtgData, ')
+          ..write('organicData: $organicData')
           ..write(')'))
         .toString();
   }
@@ -954,11 +1011,13 @@ typedef $$OrganicPayloadsTableCreateCompanionBuilder =
     OrganicPayloadsCompanion Function({
       Value<int> organicId,
       required MTGTree mtgData,
+      Value<Organic?> organicData,
     });
 typedef $$OrganicPayloadsTableUpdateCompanionBuilder =
     OrganicPayloadsCompanion Function({
       Value<int> organicId,
       Value<MTGTree> mtgData,
+      Value<Organic?> organicData,
     });
 
 final class $$OrganicPayloadsTableReferences
@@ -1003,6 +1062,12 @@ class $$OrganicPayloadsTableFilterComposer
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
 
+  ColumnWithTypeConverterFilters<Organic?, Organic, String> get organicData =>
+      $composableBuilder(
+        column: $table.organicData,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
   $$OrganicsTableFilterComposer get organicId {
     final $$OrganicsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -1041,6 +1106,11 @@ class $$OrganicPayloadsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get organicData => $composableBuilder(
+    column: $table.organicData,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$OrganicsTableOrderingComposer get organicId {
     final $$OrganicsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -1076,6 +1146,12 @@ class $$OrganicPayloadsTableAnnotationComposer
   });
   GeneratedColumnWithTypeConverter<MTGTree, String> get mtgData =>
       $composableBuilder(column: $table.mtgData, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Organic?, String> get organicData =>
+      $composableBuilder(
+        column: $table.organicData,
+        builder: (column) => column,
+      );
 
   $$OrganicsTableAnnotationComposer get organicId {
     final $$OrganicsTableAnnotationComposer composer = $composerBuilder(
@@ -1133,17 +1209,21 @@ class $$OrganicPayloadsTableTableManager
               ({
                 Value<int> organicId = const Value.absent(),
                 Value<MTGTree> mtgData = const Value.absent(),
+                Value<Organic?> organicData = const Value.absent(),
               }) => OrganicPayloadsCompanion(
                 organicId: organicId,
                 mtgData: mtgData,
+                organicData: organicData,
               ),
           createCompanionCallback:
               ({
                 Value<int> organicId = const Value.absent(),
                 required MTGTree mtgData,
+                Value<Organic?> organicData = const Value.absent(),
               }) => OrganicPayloadsCompanion.insert(
                 organicId: organicId,
                 mtgData: mtgData,
+                organicData: organicData,
               ),
           withReferenceMapper: (p0) => p0
               .map(

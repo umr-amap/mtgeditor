@@ -1,9 +1,9 @@
 import 'mtg_tree.dart';
 import 'attributes_organic.dart';
+import 'mtg_attribute.dart';
 
 /// Représente un élément organique avec sa localisation et ses données associées.
 class Organic {
-
   String? tag;
   double? longitude;
   double? latitude;
@@ -12,7 +12,14 @@ class Organic {
   Map<String, AttributesOrganic>? attributes = {};
 
   /// Crée un élément organique avec son identifiant, sa position et ses données.
-  Organic(String tag, double? longitude, double? latitude, List<String>? imagesUrls, List<MTGTree>? mtgTrees, Map<String, AttributesOrganic>? attributes) {
+  Organic(
+    String tag,
+    double? longitude,
+    double? latitude,
+    List<String>? imagesUrls,
+    List<MTGTree>? mtgTrees,
+    Map<String, AttributesOrganic>? attributes,
+  ) {
     this.tag = tag;
     this.longitude = longitude;
     this.latitude = latitude;
@@ -64,7 +71,8 @@ class Organic {
   AttributesOrganic? getAttribute(String key) => this.attributes?[key];
 
   /// Remplace les attributs par [attributes].
-  void setAttributes(Map<String, AttributesOrganic>? attributes) => this.attributes = attributes;
+  void setAttributes(Map<String, AttributesOrganic>? attributes) =>
+      this.attributes = attributes;
 
   /// Ajoute [imageUrl] à la liste des URL d'images.
   void addImageUrl(String imageUrl) {
@@ -85,19 +93,30 @@ class Organic {
 
   /// Supprime l'arbre dont la racine a le même identifiant que celle de [mtgTree].
   void supMtgTree(MTGTree mtgTree) {
-    this.mtgTrees?.removeWhere((tree) => tree.getRoot()?.getId() == mtgTree.getRoot()?.getId());
+    this.mtgTrees?.removeWhere(
+        (tree) => tree.getRoot()?.getId() == mtgTree.getRoot()?.getId());
   }
 
   /// Crée ou remplace l'attribut [key] avec son [name] et sa [description].
-  void addAttribute(String key, String? name, String? description) {
+  void addAttribute(
+    String key,
+    String? name,
+    String? description, {
+    Object? value,
+    MTGAttributeType? type,
+  }) {
     this.attributes ??= {};
-    this.attributes![key] = AttributesOrganic(key, name, description);
+    this.attributes![key] = AttributesOrganic(
+      key,
+      name,
+      description,
+      value: value,
+      type: type,
+    );
   }
 
   /// Supprime l'attribut associé à [key].
   void supAttribute(String key) {
     this.attributes?.remove(key);
   }
-  
-  
 }

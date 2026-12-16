@@ -2,6 +2,7 @@ import 'package:backend_mtg/backend_mtg.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'organic_data_converter.dart';
 import 'mtg_tree_converter.dart';
 import 'tables/organic_payloads.dart';
 import 'tables/organics.dart';
@@ -15,10 +16,15 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) {
+        await migrator.addColumn(organicPayloads, organicPayloads.organicData);
+      }
+    },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
@@ -53,11 +59,31 @@ class AppDatabase extends _$AppDatabase {
     return row?.mtgData;
   }
 
+  Future<Organic?> loadOrganicData(int organicId) async {
+    final entry = await (select(organics)
+          ..where((organic) => organic.id.equals(organicId)))
+        .getSingleOrNull();
+    if (entry == null) return null;
+
+    final payload = await (select(organicPayloads)
+          ..where((organic) => organic.organicId.equals(organicId)))
+        .getSingleOrNull();
+    if (payload == null) return null;
+
+    final organic = payload.organicData ??
+        Organic(entry.name, null, null, null, null, {});
+    organic
+      ..setTag(entry.name)
+      ..setMtgTrees([payload.mtgData]);
+    return organic;
+  }
+
   Future<int> saveOrganic({
     int? id,
     required String name,
     String? species,
     required MTGTree mtgTree,
+    Organic? organicData,
   }) {
     final normalizedName = name.trim();
     if (normalizedName.isEmpty) {
@@ -67,6 +93,11 @@ class AppDatabase extends _$AppDatabase {
     return transaction(() async {
       final now = DateTime.now();
       final calculatedNodes = MtgTreeCodec.countNodes(mtgTree);
+      final savedOrganic =
+          organicData ?? Organic(normalizedName, null, null, null, null, {});
+      savedOrganic
+        ..setTag(normalizedName)
+        ..setMtgTrees([mtgTree]);
       late final int organicId;
 
       if (id == null) {
@@ -99,6 +130,7 @@ class AppDatabase extends _$AppDatabase {
         OrganicPayloadsCompanion.insert(
           organicId: Value(organicId),
           mtgData: mtgTree,
+          organicData: Value(savedOrganic),
         ),
       );
       return organicId;
