@@ -11,6 +11,7 @@ class MTGParser {
   Map<int, dynamic> features = {};
   Map<int, dynamic> mtg = {};
   String code = "";
+
 /// Parcourt les lignes et renvoie les données analysées dans une map
 /// contenant les sections MTG, CLASSES, DESCRIPTION, FEATURES et CODE.
   Map<String, dynamic> parseMtgFile() {
@@ -65,7 +66,10 @@ class MTGParser {
       }
 
       if (isSection(currentLine, 'MTG')) {
-        final (mtgParsed, nextIndex) = parseMtg(index);
+        final (mtgParsed, nextIndex) = parseMtg(
+          index,
+          scaleClasses: _parsedScaleClasses(),
+        );
         mtg = mtgParsed;
         index = nextIndex;
         continue;
@@ -83,6 +87,7 @@ class MTGParser {
       'code': code,
     };
   }
+
 /// Indique si [line] est l'en-tête de la section [section].
 /// Renvoie `false` si aucun nom de section n'est fourni.
   bool isSection(String line, [String? section]) {
@@ -111,6 +116,7 @@ class MTGParser {
     }
     return false;
   }
+
 /// Analyse une section tabulaire à partir de [index], en associant chaque
 /// valeur à son en-tête, puis renvoie les lignes analysées et l'index suivant.
 /// [line] lit la ligne pour pour savoir si c'est un section n'importe
@@ -118,6 +124,7 @@ class MTGParser {
     const sections = ['CODE', 'CLASSES', 'DESCRIPTION', 'FEATURES', 'MTG'];
     return sections.any((section) => isSection(line.trim(), section));
   }
+
 ///permet de lire un section d'un fichier mtg autre que la section "MTG"
 ///[index]la ligne
 ///
@@ -176,11 +183,28 @@ class MTGParser {
 
     return (lignes, index);
   }
+
 /// Analyse les lignes de la section MTG et renvoie les entités avec leurs
 /// attributs ; les valeurs d'attribut vides sont représentées par `null`.
 /// [index] la ligne du fichier
-  (Map<int, Map<String, String?>>, int) parseMtg(int index) {
+  (Map<int, Map<String, String?>>, int) parseMtg(
+    int index, {
+    List<Map<String, String>> scaleClasses = const [],
+  }) {
     final result = <int, Map<String, String?>>{};
+    final sortedScaleClasses = [...scaleClasses]..sort(
+        (left, right) => (right['SYMBOL']?.length ?? 0).compareTo(
+          left['SYMBOL']?.length ?? 0,
+        ),
+      );
+    Map<String, String>? defaultScaleClass;
+    for (final scaleClass in scaleClasses) {
+      if (scaleClass['SCALE'] == '0') {
+        defaultScaleClass = scaleClass;
+        break;
+      }
+    }
+    var previousScaleClass = defaultScaleClass;
 
     var headerIndex = index + 1;
     while (headerIndex < lines.length && lines[headerIndex].trim().isEmpty) {
@@ -233,6 +257,15 @@ class MTGParser {
       final row = <String, String?>{};
 
       row['ENTITY-CODE'] = values[entityColumn];
+      final scaleClass = _scaleClassForEntityCode(
+            row['ENTITY-CODE']!,
+            sortedScaleClasses,
+          ) ??
+          previousScaleClass ??
+          defaultScaleClass;
+      if (scaleClass != null) {
+        previousScaleClass = scaleClass;
+      }
 
       for (var column = 1; column < headers.length; column++) {
         final name = headers[column];
@@ -244,12 +277,47 @@ class MTGParser {
         row[name] = value.isEmpty ? null : value;
       }
 
+      if (scaleClass != null) {
+        row['SCALE'] = scaleClass['SCALE'];
+        row['SCALE-SYMBOL'] = scaleClass['SYMBOL'];
+      }
+
       result[rowNumber] = row;
       rowNumber++;
       index++;
     }
 
     return (result, index);
+  }
+
+  List<Map<String, String>> _parsedScaleClasses() {
+    return classes.entries
+        .skip(1)
+        .map((entry) => entry.value as Map<String, String>)
+        .toList();
+  }
+
+  Map<String, String>? _scaleClassForEntityCode(
+    String entityCode,
+    List<Map<String, String>> scaleClasses,
+  ) {
+    var code = entityCode.trim();
+    if (code.startsWith('^')) code = code.substring(1);
+    if (code.startsWith('/') || code.startsWith('+') || code.startsWith('<')) {
+      code = code.substring(1);
+    }
+
+    Map<String, String>? matchingClass;
+    for (final part in code.split(RegExp(r'[/+<>]+'))) {
+      for (final scaleClass in scaleClasses) {
+        final symbol = scaleClass['SYMBOL'];
+        if (symbol != null && symbol.isNotEmpty && part.startsWith(symbol)) {
+          matchingClass = scaleClass;
+          break;
+        }
+      }
+    }
+    return matchingClass;
   }
 
   List<String> _trimTrailingEmptyFields(List<String> fields) {
