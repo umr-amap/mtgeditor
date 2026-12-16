@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'mtg_tree.dart';
 import 'attributes_organic.dart';
 import 'mtg_attribute.dart';
@@ -8,6 +10,7 @@ class Organic {
   double? longitude;
   double? latitude;
   List<String>? imagesUrls = [];
+  List<Uint8List>? imagesData = [];
   List<MTGTree>? mtgTrees = [];
   Map<String, AttributesOrganic>? attributes = {};
 
@@ -18,12 +21,14 @@ class Organic {
     double? latitude,
     List<String>? imagesUrls,
     List<MTGTree>? mtgTrees,
-    Map<String, AttributesOrganic>? attributes,
-  ) {
+    Map<String, AttributesOrganic>? attributes, {
+    List<Uint8List>? imagesData,
+  }) {
     this.tag = tag;
     this.longitude = longitude;
     this.latitude = latitude;
     this.imagesUrls = imagesUrls;
+    this.imagesData = imagesData;
     this.mtgTrees = mtgTrees;
     this.attributes = attributes;
   }
@@ -54,6 +59,13 @@ class Organic {
 
   /// Remplace la liste des URL des images par [imagesUrls].
   void setImagesUrls(List<String>? imagesUrls) => this.imagesUrls = imagesUrls;
+
+  /// Renvoie les données binaires des images.
+  List<Uint8List>? getImagesData() => imagesData;
+
+  /// Remplace les données binaires des images par [imagesData].
+  void setImagesData(List<Uint8List>? imagesData) =>
+      this.imagesData = imagesData;
 
   /// Renvoie la liste des arbres MTG associés.
   List<MTGTree>? getMtgTrees() => mtgTrees;
