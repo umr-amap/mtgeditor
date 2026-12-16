@@ -108,7 +108,10 @@ class _TopologyScreenState extends State<TopologyScreen> {
     final child = _controller.selectedRelationChild;
     if (child == null) return;
 
-    var connexion = child.getConnexion() == '+' ? '+' : '<';
+    final currentConnexion = child.getConnexion();
+    var connexion = currentConnexion == '+' || currentConnexion == '/'
+        ? currentConnexion!
+        : '<';
     final result = await showDialog<String>(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -118,6 +121,7 @@ class _TopologyScreenState extends State<TopologyScreen> {
             segments: const [
               ButtonSegment(value: '<', label: Text('Prolonger <')),
               ButtonSegment(value: '+', label: Text('Ramifier +')),
+              ButtonSegment(value: '/', label: Text('Décomposer /')),
             ],
             selected: {connexion},
             onSelectionChanged: (value) =>
