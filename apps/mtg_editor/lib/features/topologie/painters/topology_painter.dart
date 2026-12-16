@@ -42,8 +42,18 @@ class TopologyPainter extends CustomPainter {
   @override
   bool hitTest(Offset position) => relationAt(position) != null;
 
+  Map<MTGNode, Color> get nodeColors {
+    final decompositionColors = _decompositionColors;
+    final colors = Map<MTGNode, Color>.identity();
+    for (final node in nodes) {
+      colors[node] = _colorForRelation(node, decompositionColors);
+    }
+    return colors;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
+    final colors = nodeColors;
     for (final node in nodes) {
       final parent = node.getParent();
       final id = node.getId();
@@ -56,7 +66,9 @@ class TopologyPainter extends CustomPainter {
 
       final selected = id == selectedRelationChildId;
       final relationPaint = Paint()
-        ..color = selected ? const Color(0xFFEF2929) : const Color(0xFF222222)
+        ..color = selected
+            ? const Color(0xFFEF2929)
+            : colors[node] ?? const Color(0xFF222222)
         ..strokeWidth = selected ? 3.5 : 2.5
         ..style = PaintingStyle.stroke;
       final startPoint = start + const Offset(38, 0);
@@ -74,6 +86,40 @@ class TopologyPainter extends CustomPainter {
         canvas.drawLine(arrowBase - perpendicular, endPoint, relationPaint);
       }
     }
+  }
+
+  Map<MTGNode, Color> get _decompositionColors {
+    final colors = Map<MTGNode, Color>.identity();
+    var decompositionIndex = 0;
+    for (final node in nodes) {
+      if (node.getConnexion() == '/') {
+        colors[node] = _decompositionColor(decompositionIndex++);
+      }
+    }
+    return colors;
+  }
+
+  Color _colorForRelation(
+    MTGNode node,
+    Map<MTGNode, Color> decompositionColors,
+  ) {
+    MTGNode? current = node;
+    while (current != null && current.getConnexion() != '/') {
+      current = current.getParent();
+    }
+
+    return current == null
+        ? const Color(0xFF222222)
+        : decompositionColors[current] ?? const Color(0xFF222222);
+  }
+
+  Color _decompositionColor(int index) {
+    const hueStep = 137.508;
+    var hue = (55 + index * hueStep) % 360;
+    while (hue < 20 || hue > 340) {
+      hue = (hue + hueStep) % 360;
+    }
+    return HSVColor.fromAHSV(1, hue, 0.72, 0.78).toColor();
   }
 
   Path _relationPath(Offset start, Offset end) {

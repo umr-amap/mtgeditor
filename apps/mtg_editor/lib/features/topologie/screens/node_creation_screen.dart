@@ -163,6 +163,7 @@ class _NodeCreationScreenState extends State<NodeCreationScreen> {
               segments: const [
                 ButtonSegment(value: '<', label: Text('Prolonger <')),
                 ButtonSegment(value: '+', label: Text('Ramifier +')),
+                ButtonSegment(value: '/', label: Text('Décomposer /')),
               ],
               selected: {_connexion},
               onSelectionChanged: (value) =>
@@ -174,6 +175,7 @@ class _NodeCreationScreenState extends State<NodeCreationScreen> {
               segments: const [
                 ButtonSegment(value: '<', label: Text('Prolonger <')),
                 ButtonSegment(value: '+', label: Text('Ramifier +')),
+                ButtonSegment(value: '/', label: Text('Décomposer /')),
               ],
               selected: {_childConnexion},
               onSelectionChanged: (value) =>
@@ -184,6 +186,7 @@ class _NodeCreationScreenState extends State<NodeCreationScreen> {
               segments: const [
                 ButtonSegment(value: '<', label: Text('Prolonger <')),
                 ButtonSegment(value: '+', label: Text('Ramifier +')),
+                ButtonSegment(value: '/', label: Text('Décomposer /'))
               ],
               selected: {_connexion},
               onSelectionChanged: (value) =>

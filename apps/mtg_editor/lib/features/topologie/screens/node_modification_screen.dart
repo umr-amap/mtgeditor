@@ -57,7 +57,8 @@ class _NodeModificationScreenState extends State<NodeModificationScreen> {
   void initState() {
     super.initState();
     _idController = TextEditingController(text: widget.node.getId() ?? '');
-    _connexion = widget.node.getConnexion() == '+' ? '+' : '<';
+    final connexion = widget.node.getConnexion();
+    _connexion = connexion == '+' || connexion == '/' ? connexion! : '<';
 
     final attributes = widget.node.getAttributes()?.entries ??
         <MapEntry<MTGAttribute, dynamic>>[];
@@ -157,6 +158,7 @@ class _NodeModificationScreenState extends State<NodeModificationScreen> {
             segments: const [
               ButtonSegment(value: '<', label: Text('Prolonger <')),
               ButtonSegment(value: '+', label: Text('Ramifier +')),
+              ButtonSegment(value: '/', label: Text('Décomposer /')),
             ],
             selected: {_connexion},
             onSelectionChanged: (value) =>
