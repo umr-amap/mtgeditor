@@ -38,6 +38,7 @@ class MtgTreeCodec {
       return {
         'key': nodeKeys[node],
         'id': node.getId(),
+        'typeName': node.getTypeName(),
         'scale': _findScaleIndex(scales, node.getScale()),
         'connection': node.getConnexion(),
         'parent': nodeKeyFor(node.getParent()),
@@ -148,6 +149,7 @@ class MtgTreeCodec {
 
       nodesByKey[key] = MTGNode(
         id: data['id'] as String?,
+        typeName: data['typeName'] as String?,
         scale: scaleIndex == null ? null : scales[scaleIndex as int],
         connexion: data['connection'] as String?,
         attributes: attributes,

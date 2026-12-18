@@ -607,11 +607,276 @@ class OrganicPayloadsCompanion extends UpdateCompanion<OrganicPayload> {
   }
 }
 
+class $ScaleDefinitionsTable extends ScaleDefinitions
+    with TableInfo<$ScaleDefinitionsTable, ScaleDefinition> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ScaleDefinitionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _templateIdMeta = const VerificationMeta(
+    'templateId',
+  );
+  @override
+  late final GeneratedColumn<int> templateId = GeneratedColumn<int>(
+    'template_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES organics (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _definitionMeta = const VerificationMeta(
+    'definition',
+  );
+  @override
+  late final GeneratedColumn<String> definition = GeneratedColumn<String>(
+    'definition',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, templateId, definition];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'scale_definitions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ScaleDefinition> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('template_id')) {
+      context.handle(
+        _templateIdMeta,
+        templateId.isAcceptableOrUnknown(data['template_id']!, _templateIdMeta),
+      );
+    }
+    if (data.containsKey('definition')) {
+      context.handle(
+        _definitionMeta,
+        definition.isAcceptableOrUnknown(data['definition']!, _definitionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_definitionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ScaleDefinition map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ScaleDefinition(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      templateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}template_id'],
+      ),
+      definition: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}definition'],
+      )!,
+    );
+  }
+
+  @override
+  $ScaleDefinitionsTable createAlias(String alias) {
+    return $ScaleDefinitionsTable(attachedDatabase, alias);
+  }
+}
+
+class ScaleDefinition extends DataClass implements Insertable<ScaleDefinition> {
+  final int id;
+  final int? templateId;
+  final String definition;
+  const ScaleDefinition({
+    required this.id,
+    this.templateId,
+    required this.definition,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || templateId != null) {
+      map['template_id'] = Variable<int>(templateId);
+    }
+    map['definition'] = Variable<String>(definition);
+    return map;
+  }
+
+  ScaleDefinitionsCompanion toCompanion(bool nullToAbsent) {
+    return ScaleDefinitionsCompanion(
+      id: Value(id),
+      templateId: templateId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(templateId),
+      definition: Value(definition),
+    );
+  }
+
+  factory ScaleDefinition.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ScaleDefinition(
+      id: serializer.fromJson<int>(json['id']),
+      templateId: serializer.fromJson<int?>(json['templateId']),
+      definition: serializer.fromJson<String>(json['definition']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'templateId': serializer.toJson<int?>(templateId),
+      'definition': serializer.toJson<String>(definition),
+    };
+  }
+
+  ScaleDefinition copyWith({
+    int? id,
+    Value<int?> templateId = const Value.absent(),
+    String? definition,
+  }) => ScaleDefinition(
+    id: id ?? this.id,
+    templateId: templateId.present ? templateId.value : this.templateId,
+    definition: definition ?? this.definition,
+  );
+  ScaleDefinition copyWithCompanion(ScaleDefinitionsCompanion data) {
+    return ScaleDefinition(
+      id: data.id.present ? data.id.value : this.id,
+      templateId: data.templateId.present
+          ? data.templateId.value
+          : this.templateId,
+      definition: data.definition.present
+          ? data.definition.value
+          : this.definition,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScaleDefinition(')
+          ..write('id: $id, ')
+          ..write('templateId: $templateId, ')
+          ..write('definition: $definition')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, templateId, definition);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ScaleDefinition &&
+          other.id == this.id &&
+          other.templateId == this.templateId &&
+          other.definition == this.definition);
+}
+
+class ScaleDefinitionsCompanion extends UpdateCompanion<ScaleDefinition> {
+  final Value<int> id;
+  final Value<int?> templateId;
+  final Value<String> definition;
+  const ScaleDefinitionsCompanion({
+    this.id = const Value.absent(),
+    this.templateId = const Value.absent(),
+    this.definition = const Value.absent(),
+  });
+  ScaleDefinitionsCompanion.insert({
+    this.id = const Value.absent(),
+    this.templateId = const Value.absent(),
+    required String definition,
+  }) : definition = Value(definition);
+  static Insertable<ScaleDefinition> custom({
+    Expression<int>? id,
+    Expression<int>? templateId,
+    Expression<String>? definition,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (templateId != null) 'template_id': templateId,
+      if (definition != null) 'definition': definition,
+    });
+  }
+
+  ScaleDefinitionsCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? templateId,
+    Value<String>? definition,
+  }) {
+    return ScaleDefinitionsCompanion(
+      id: id ?? this.id,
+      templateId: templateId ?? this.templateId,
+      definition: definition ?? this.definition,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (templateId.present) {
+      map['template_id'] = Variable<int>(templateId.value);
+    }
+    if (definition.present) {
+      map['definition'] = Variable<String>(definition.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScaleDefinitionsCompanion(')
+          ..write('id: $id, ')
+          ..write('templateId: $templateId, ')
+          ..write('definition: $definition')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $OrganicsTable organics = $OrganicsTable(this);
   late final $OrganicPayloadsTable organicPayloads = $OrganicPayloadsTable(
+    this,
+  );
+  late final $ScaleDefinitionsTable scaleDefinitions = $ScaleDefinitionsTable(
     this,
   );
   @override
@@ -621,6 +886,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     organics,
     organicPayloads,
+    scaleDefinitions,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -630,6 +896,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('organic_payloads', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'organics',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('scale_definitions', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -669,6 +942,26 @@ final class $$OrganicsTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _organicPayloadsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ScaleDefinitionsTable, List<ScaleDefinition>>
+  _scaleDefinitionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.scaleDefinitions,
+    aliasName: 'organics__id__scale_definitions__template_id',
+  );
+
+  $$ScaleDefinitionsTableProcessedTableManager get scaleDefinitionsRefs {
+    final manager = $$ScaleDefinitionsTableTableManager(
+      $_db,
+      $_db.scaleDefinitions,
+    ).filter((f) => f.templateId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _scaleDefinitionsRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -731,6 +1024,31 @@ class $$OrganicsTableFilterComposer
           }) => $$OrganicPayloadsTableFilterComposer(
             $db: $db,
             $table: $db.organicPayloads,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> scaleDefinitionsRefs(
+    Expression<bool> Function($$ScaleDefinitionsTableFilterComposer f) f,
+  ) {
+    final $$ScaleDefinitionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.scaleDefinitions,
+      getReferencedColumn: (t) => t.templateId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScaleDefinitionsTableFilterComposer(
+            $db: $db,
+            $table: $db.scaleDefinitions,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -832,6 +1150,31 @@ class $$OrganicsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> scaleDefinitionsRefs<T extends Object>(
+    Expression<T> Function($$ScaleDefinitionsTableAnnotationComposer a) f,
+  ) {
+    final $$ScaleDefinitionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.scaleDefinitions,
+      getReferencedColumn: (t) => t.templateId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScaleDefinitionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.scaleDefinitions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$OrganicsTableTableManager
@@ -847,7 +1190,10 @@ class $$OrganicsTableTableManager
           $$OrganicsTableUpdateCompanionBuilder,
           (OrganicEntry, $$OrganicsTableReferences),
           OrganicEntry,
-          PrefetchHooks Function({bool organicPayloadsRefs})
+          PrefetchHooks Function({
+            bool organicPayloadsRefs,
+            bool scaleDefinitionsRefs,
+          })
         > {
   $$OrganicsTableTableManager(_$AppDatabase db, $OrganicsTable table)
     : super(
@@ -900,38 +1246,61 @@ class $$OrganicsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({organicPayloadsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (organicPayloadsRefs) db.organicPayloads,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (organicPayloadsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      OrganicEntry,
-                      $OrganicsTable,
-                      OrganicPayload,
-                      $OrganicPayloadsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$OrganicsTableReferences
-                          ._organicPayloadsRefsTable(db),
-                      managerFromTypedResult: (p0) => $$OrganicsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).organicPayloadsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'organic_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({organicPayloadsRefs = false, scaleDefinitionsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (organicPayloadsRefs) db.organicPayloads,
+                    if (scaleDefinitionsRefs) db.scaleDefinitions,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (organicPayloadsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          OrganicEntry,
+                          $OrganicsTable,
+                          OrganicPayload,
+                          $OrganicPayloadsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OrganicsTableReferences
+                              ._organicPayloadsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OrganicsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).organicPayloadsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'organic_id',
+                          typedResults: items,
+                        ),
+                      if (scaleDefinitionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          OrganicEntry,
+                          $OrganicsTable,
+                          ScaleDefinition,
+                          $ScaleDefinitionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OrganicsTableReferences
+                              ._scaleDefinitionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OrganicsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).scaleDefinitionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'template_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -948,7 +1317,10 @@ typedef $$OrganicsTableProcessedTableManager =
       $$OrganicsTableUpdateCompanionBuilder,
       (OrganicEntry, $$OrganicsTableReferences),
       OrganicEntry,
-      PrefetchHooks Function({bool organicPayloadsRefs})
+      PrefetchHooks Function({
+        bool organicPayloadsRefs,
+        bool scaleDefinitionsRefs,
+      })
     >;
 typedef $$OrganicPayloadsTableCreateCompanionBuilder =
     OrganicPayloadsCompanion Function({
@@ -1210,6 +1582,286 @@ typedef $$OrganicPayloadsTableProcessedTableManager =
       OrganicPayload,
       PrefetchHooks Function({bool organicId})
     >;
+typedef $$ScaleDefinitionsTableCreateCompanionBuilder =
+    ScaleDefinitionsCompanion Function({
+      Value<int> id,
+      Value<int?> templateId,
+      required String definition,
+    });
+typedef $$ScaleDefinitionsTableUpdateCompanionBuilder =
+    ScaleDefinitionsCompanion Function({
+      Value<int> id,
+      Value<int?> templateId,
+      Value<String> definition,
+    });
+
+final class $$ScaleDefinitionsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $ScaleDefinitionsTable, ScaleDefinition> {
+  $$ScaleDefinitionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OrganicsTable _templateIdTable(_$AppDatabase db) =>
+      db.organics.createAlias('scale_definitions__template_id__organics__id');
+
+  $$OrganicsTableProcessedTableManager? get templateId {
+    final $_column = $_itemColumn<int>('template_id');
+    if ($_column == null) return null;
+    final manager = $$OrganicsTableTableManager(
+      $_db,
+      $_db.organics,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_templateIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ScaleDefinitionsTableFilterComposer
+    extends Composer<_$AppDatabase, $ScaleDefinitionsTable> {
+  $$ScaleDefinitionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get definition => $composableBuilder(
+    column: $table.definition,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OrganicsTableFilterComposer get templateId {
+    final $$OrganicsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.templateId,
+      referencedTable: $db.organics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrganicsTableFilterComposer(
+            $db: $db,
+            $table: $db.organics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ScaleDefinitionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ScaleDefinitionsTable> {
+  $$ScaleDefinitionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get definition => $composableBuilder(
+    column: $table.definition,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OrganicsTableOrderingComposer get templateId {
+    final $$OrganicsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.templateId,
+      referencedTable: $db.organics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrganicsTableOrderingComposer(
+            $db: $db,
+            $table: $db.organics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ScaleDefinitionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ScaleDefinitionsTable> {
+  $$ScaleDefinitionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get definition => $composableBuilder(
+    column: $table.definition,
+    builder: (column) => column,
+  );
+
+  $$OrganicsTableAnnotationComposer get templateId {
+    final $$OrganicsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.templateId,
+      referencedTable: $db.organics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OrganicsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.organics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ScaleDefinitionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ScaleDefinitionsTable,
+          ScaleDefinition,
+          $$ScaleDefinitionsTableFilterComposer,
+          $$ScaleDefinitionsTableOrderingComposer,
+          $$ScaleDefinitionsTableAnnotationComposer,
+          $$ScaleDefinitionsTableCreateCompanionBuilder,
+          $$ScaleDefinitionsTableUpdateCompanionBuilder,
+          (ScaleDefinition, $$ScaleDefinitionsTableReferences),
+          ScaleDefinition,
+          PrefetchHooks Function({bool templateId})
+        > {
+  $$ScaleDefinitionsTableTableManager(
+    _$AppDatabase db,
+    $ScaleDefinitionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ScaleDefinitionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ScaleDefinitionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ScaleDefinitionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> templateId = const Value.absent(),
+                Value<String> definition = const Value.absent(),
+              }) => ScaleDefinitionsCompanion(
+                id: id,
+                templateId: templateId,
+                definition: definition,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> templateId = const Value.absent(),
+                required String definition,
+              }) => ScaleDefinitionsCompanion.insert(
+                id: id,
+                templateId: templateId,
+                definition: definition,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ScaleDefinitionsTable, ScaleDefinition>(table),
+                  $$ScaleDefinitionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({templateId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (templateId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.templateId,
+                        referencedTable: $$ScaleDefinitionsTableReferences
+                            ._templateIdTable(db),
+                        referencedColumn: $$ScaleDefinitionsTableReferences
+                            ._templateIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ScaleDefinitionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ScaleDefinitionsTable,
+      ScaleDefinition,
+      $$ScaleDefinitionsTableFilterComposer,
+      $$ScaleDefinitionsTableOrderingComposer,
+      $$ScaleDefinitionsTableAnnotationComposer,
+      $$ScaleDefinitionsTableCreateCompanionBuilder,
+      $$ScaleDefinitionsTableUpdateCompanionBuilder,
+      (ScaleDefinition, $$ScaleDefinitionsTableReferences),
+      ScaleDefinition,
+      PrefetchHooks Function({bool templateId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1218,4 +1870,6 @@ class $AppDatabaseManager {
       $$OrganicsTableTableManager(_db, _db.organics);
   $$OrganicPayloadsTableTableManager get organicPayloads =>
       $$OrganicPayloadsTableTableManager(_db, _db.organicPayloads);
+  $$ScaleDefinitionsTableTableManager get scaleDefinitions =>
+      $$ScaleDefinitionsTableTableManager(_db, _db.scaleDefinitions);
 }

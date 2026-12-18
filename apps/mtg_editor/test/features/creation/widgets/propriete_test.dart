@@ -2,7 +2,6 @@ import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mtg_editor/features/creation/widgets/propriete.dart';
 import 'package:network_image_mock/network_image_mock.dart';
@@ -62,47 +61,12 @@ void main() {
     expect(submittedName, 'Ficus');
   });
 
-  testWidgets('ajoute un attribut personnalisé via la boîte de dialogue', (
+  testWidgets('ne propose pas l’ajout de propriétés sur cette page', (
     tester,
   ) async {
     await pumpProprieteView(tester, onContinue: (_) {});
 
-    final addAttrBtn = find.text('Ajouter un attribut');
-    await tester.ensureVisible(addAttrBtn);
-    await tester.tap(addAttrBtn);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Nom attribut'), findsOneWidget);
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(TextField),
-      ),
-      '   ',
-    );
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-    expect(find.text('Nom attribut'), findsOneWidget);
-    await tester.tap(find.text('ANNULER'));
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(addAttrBtn);
-    await tester.tap(addAttrBtn);
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(TextField),
-      ),
-      'Couleur',
-    );
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.widgetWithText(FormBuilderTextField, 'Couleur'),
-      findsOneWidget,
-    );
+    expect(find.text('Ajouter un attribut'), findsNothing);
   });
 
   testWidgets('met à jour la carte après saisie de coordonnées DMS valides', (

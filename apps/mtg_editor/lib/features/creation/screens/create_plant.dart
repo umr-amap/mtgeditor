@@ -3,6 +3,7 @@ import 'package:backend_mtg/backend_mtg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mtg_editor/database/app_database.dart';
 import 'package:mtg_editor/features/addon/notification_toast.dart';
+import 'package:mtg_editor/features/creation/models/scale_definition.dart';
 
 import '../widgets/template.dart';
 import '../widgets/propriete.dart';
@@ -35,6 +36,7 @@ class _TabBarState extends State<TabBarScreen> {
   int _selectedTab = 0;
   String? _scale;
   String? _plantName;
+  MtgScaleDefinition? _scaleDefinition;
   late final MTGTree _tree;
 
   @override
@@ -104,7 +106,9 @@ class _TabBarState extends State<TabBarScreen> {
           .replaceFirst(RegExp(r'\.mtg$', caseSensitive: false), '')
           .trim();
       if (name.isEmpty) {
-        throw const FormatException('Le fichier ne contient pas de nom valide.');
+        throw const FormatException(
+          'Le fichier ne contient pas de nom valide.',
+        );
       }
 
       final parsedData = await Reader(path: path).read();
@@ -150,7 +154,9 @@ class _TabBarState extends State<TabBarScreen> {
     for (final node in nodes) {
       final id = node.getId();
       if (id == null || id.trim().isEmpty) {
-        throw const FormatException('Un nœud MTG ne possède pas d’identifiant.');
+        throw const FormatException(
+          'Un nœud MTG ne possède pas d’identifiant.',
+        );
       }
       nodesById[id] = node;
     }
@@ -210,7 +216,11 @@ class _TabBarState extends State<TabBarScreen> {
               child: IndexedStack(
                 index: _selectedTab,
                 children: [
-                    TemplateView(
+                  TemplateView(
+                    database: widget.database,
+                    onScaleDefinitionChanged: (definition) {
+                      _scaleDefinition = definition;
+                    },
                     onContinue: (scale) {
                       _scale = scale;
                       _goToNextTab();
@@ -218,13 +228,13 @@ class _TabBarState extends State<TabBarScreen> {
                     onImport: _importMTG,
                   ),
                   ProprieteView(
+                    key: ValueKey(_scaleDefinition?.id ?? _scale),
                     onContinue: (name) {
                       _plantName = name;
-                      final root = MTGNode(
-                        id: name.trim(),
-                        scale: MTGScale(symbol: _scale),
-                      );
+                      final scale = MTGScale(symbol: _scale);
+                      final root = MTGNode(id: name.trim(), scale: scale);
                       _tree
+                        ..setScale([scale])
                         ..setRoot(root)
                         ..setNodes({root.getId()!: root});
                       _goToNextTab();
@@ -236,7 +246,11 @@ class _TabBarState extends State<TabBarScreen> {
                             'Renseignez le nom de la plante pour continuer.',
                           ),
                         )
-                      : TopologyScreen(tree: _tree, onSave: _savePlant),
+                      : TopologyScreen(
+                          tree: _tree,
+                          onSave: _savePlant,
+                          scaleDefinition: _scaleDefinition,
+                        ),
                 ],
               ),
             ),

@@ -19,9 +19,6 @@ class ProprieteView extends StatefulWidget {
 
 class _MyFormState extends State<ProprieteView> {
   final _formKey = GlobalKey<FormBuilderState>();
-  final TextEditingController _textFieldController = TextEditingController();
-  final List<FormBuilderTextField> _attributeFields = [];
-  late Future<List<FormBuilderTextField>> _attributesFuture;
   final List<Uint8List> _images = [];
   final _picker = ImagePicker();
   LatLng _location = LatLng(48 + 51 / 60 + 24 / 3600, 2 + 21 / 60 + 8 / 3600);
@@ -30,12 +27,10 @@ class _MyFormState extends State<ProprieteView> {
   @override
   void initState() {
     super.initState();
-    _attributesFuture = Future.value(_attributeFields);
   }
 
   @override
   void dispose() {
-    _textFieldController.dispose();
     _locationUpdateTimer?.cancel();
     super.dispose();
   }
@@ -171,86 +166,6 @@ class _MyFormState extends State<ProprieteView> {
     );
   }
 
-  Future<String?> _displayTextInputDialog(BuildContext context) async {
-    _textFieldController.clear();
-    return showDialog<String>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Nom attribut'),
-          content: TextField(
-            controller: _textFieldController,
-            autofocus: true,
-            decoration: const InputDecoration(
-              hintText: "Insérer le nom de l'attribut",
-            ),
-          ),
-          actions: <Widget>[
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text('ANNULER'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final label = _textFieldController.text.trim();
-                if (label.isNotEmpty) {
-                  Navigator.pop(context, label);
-                }
-              },
-              child: const Text('OK'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Future<void> _addNewTextField() async {
-    final label = await _displayTextInputDialog(context);
-    if (!mounted || label == null) {
-      return;
-    }
-
-    final field = FormBuilderTextField(
-      name: 'nature_${_attributeFields.length + 1}',
-      decoration: InputDecoration(labelText: label),
-    );
-
-    setState(() {
-      _attributeFields.add(field);
-      _attributesFuture = Future.value(
-        List<FormBuilderTextField>.unmodifiable(_attributeFields),
-      );
-    });
-  }
-
-  Widget _buildAttributeFields(
-    AsyncSnapshot<List<FormBuilderTextField>> snapshot,
-  ) {
-    if (snapshot.connectionState == ConnectionState.waiting) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (snapshot.hasError) {
-      return Center(child: Text('Erreur: ${snapshot.error}'));
-    }
-
-    final fields = snapshot.data ?? const <FormBuilderTextField>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final field in fields) ...[const SizedBox(height: 8), field],
-        const SizedBox(height: 8),
-        ElevatedButton.icon(
-          onPressed: _addNewTextField,
-          icon: const Icon(Icons.add),
-          label: const Text('Ajouter un attribut'),
-        ),
-      ],
-    );
-  }
-
   void _submitForm() {
     final formState = _formKey.currentState;
     if (formState == null || !formState.saveAndValidate()) {
@@ -377,11 +292,6 @@ class _MyFormState extends State<ProprieteView> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                FutureBuilder<List<FormBuilderTextField>>(
-                  future: _attributesFuture,
-                  builder: (context, snapshot) =>
-                      _buildAttributeFields(snapshot),
-                ),
                 const SizedBox(height: 20.0),
                 const Text(
                   'Ajouter des photos :',

@@ -1,3 +1,4 @@
+import 'package:backend_mtg/backend_mtg.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
@@ -5,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mtg_editor/database/app_database.dart';
 import 'package:mtg_editor/features/creation/screens/create_plant.dart';
+import 'package:mtg_editor/features/creation/models/scale_definition.dart';
 import 'package:mtg_editor/features/creation/widgets/propriete.dart';
 import 'package:mtg_editor/features/creation/widgets/template.dart';
+import 'package:mtg_editor/features/topologie/screens/topology_screen.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 
 void main() {
@@ -139,6 +142,74 @@ void main() {
       expect(backedToPlants, isTrue);
     },
   );
+
+  testWidgets('applique les propriétés obligatoires d’une échelle-template', (
+    tester,
+  ) async {
+    final templateId = await database.saveOrganic(
+      name: 'Ficus template',
+      mtgTree: MTGTree(),
+    );
+    final definitionId = await database.saveScaleDefinition(
+      MtgScaleDefinition(
+        templateId: templateId,
+        name: 'Échelle métier',
+        requiredProperties: const [
+          ScalePropertyDefinition(
+            name: 'Hauteur minimale',
+            type: MTGAttributeType.Int,
+          ),
+        ],
+        nodeTypes: const [],
+      ),
+    );
+    await pumpTabBarScreen(tester);
+
+    await tester.tap(find.text('Ficus template'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FormBuilderDropdown<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Échelle métier').last);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TemplateView),
+        matching: find.text('Continuer'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.widgetWithText(FormBuilderTextField, 'Hauteur minimale *'),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.widgetWithText(FormBuilderTextField, 'Nom'),
+      'Nouveau ficus',
+    );
+    await tester.enterText(
+      find.widgetWithText(FormBuilderTextField, 'Hauteur minimale *'),
+      '25',
+    );
+    final continueButton = find.descendant(
+      of: find.byType(ProprieteView),
+      matching: find.text('Continuer'),
+    );
+    await tester.ensureVisible(continueButton);
+    await tester.tap(continueButton);
+    await tester.pumpAndSettle();
+
+    final topology = tester.widget<TopologyScreen>(find.byType(TopologyScreen));
+    expect(topology.scaleDefinition?.id, definitionId);
+    await tester.tap(find.text('Enregistrer la plante'));
+    await tester.pumpAndSettle();
+
+    final organic = await (database.select(
+      database.organics,
+    )..where((row) => row.name.equals('Nouveau ficus'))).getSingle();
+    final tree = await database.loadOrganicGraph(organic.id);
+    expect(tree!.getRoot()!.getAttributes()!.values.single, 25);
+  });
 
   testWidgets('gère les onglets accessibles et enregistre sans callback', (
     tester,

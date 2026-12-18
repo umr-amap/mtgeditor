@@ -31,11 +31,26 @@ class NodeWidget extends StatelessWidget {
           ),
         ),
         child: Center(
-          child: Text(
-            node.getId() ?? scale?.getSymbol() ?? '•',
-            overflow: TextOverflow.ellipsis,
-            maxLines: 1,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                node.getId() ?? scale?.getSymbol() ?? '•',
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (node.getTypeName() case final typeName?)
+                Text(
+                  typeName,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: const TextStyle(fontSize: 10),
+                ),
+            ],
           ),
         ),
       ),

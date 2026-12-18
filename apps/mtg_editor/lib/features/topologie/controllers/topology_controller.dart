@@ -260,6 +260,7 @@ class TopologyController extends ChangeNotifier {
     required String id,
     required String connexion,
     required Map<MTGAttribute, dynamic> attributes,
+    String? typeName,
   }) {
     final oldId = node.getId();
     if (id.isEmpty ||
@@ -283,6 +284,7 @@ class TopologyController extends ChangeNotifier {
     }
 
     node.setConnexion(connexion);
+    node.setTypeName(typeName);
     node.replaceAttributes(attributes);
     nodeRevision++;
     layoutNodes();

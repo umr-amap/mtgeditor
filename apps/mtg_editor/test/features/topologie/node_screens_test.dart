@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mtg_editor/features/topologie/screens/node_creation_screen.dart';
 import 'package:mtg_editor/features/topologie/screens/node_modification_screen.dart';
+import 'package:mtg_editor/features/creation/models/scale_definition.dart';
 
 void main() {
   Future<T?> openScreen<T>(
@@ -138,6 +139,103 @@ void main() {
     },
   );
 
+  testWidgets('creation enforces the selected node type properties', (
+    tester,
+  ) async {
+    NodeCreationResult? result;
+    await openScreen<NodeCreationResult>(
+      tester,
+      const NodeCreationScreen(
+        parentId: 'root',
+        existingIds: {'root'},
+        nodeTypes: [
+          ScaleNodeTypeDefinition(
+            name: 'Feuille',
+            requiredProperties: [
+              ScalePropertyDefinition(
+                name: 'surface',
+                type: MTGAttributeType.Int,
+              ),
+            ],
+          ),
+        ],
+      ),
+      (value) => result = value,
+    );
+
+    await tester.enterText(find.byType(TextField).first, 'leaf');
+    await tester.pump();
+    await tester.tap(find.text('Créer le nœud'));
+    await tester.pump();
+    expect(result, isNull);
+    expect(
+      find.text('Renseignez toutes les propriétés obligatoires.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField).at(1), '8');
+    await tester.tap(find.text('Créer le nœud'));
+    await tester.pumpAndSettle();
+    expect(result?.typeName, 'Feuille');
+    expect(result?.attributes?.values.single, 8);
+  });
+
+  testWidgets('creation requires scale and node type properties on each node', (
+    tester,
+  ) async {
+    NodeCreationResult? result;
+    await openScreen<NodeCreationResult>(
+      tester,
+      const NodeCreationScreen(
+        parentId: 'root',
+        existingIds: {'root'},
+        scaleProperties: [
+          ScalePropertyDefinition(
+            name: 'Hauteur',
+            type: MTGAttributeType.double,
+          ),
+        ],
+        nodeTypes: [
+          ScaleNodeTypeDefinition(
+            name: 'Feuille',
+            requiredProperties: [
+              ScalePropertyDefinition(
+                name: 'Surface',
+                type: MTGAttributeType.Int,
+              ),
+            ],
+          ),
+        ],
+      ),
+      (value) => result = value,
+    );
+
+    await tester.enterText(find.byType(TextField).first, 'leaf');
+    await tester.pump();
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Créer le nœud'),
+          )
+          .onPressed,
+      isNotNull,
+    );
+    await tester.tap(find.text('Créer le nœud'));
+    await tester.pump();
+    expect(result, isNull);
+    expect(
+      find.text('Renseignez toutes les propriétés obligatoires.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField).at(1), '1.25');
+    await tester.enterText(find.byType(TextField).at(2), '8');
+    await tester.tap(find.text('Créer le nœud'));
+    await tester.pumpAndSettle();
+    expect(result!.attributes, hasLength(2));
+    expect(result!.attributes!.values, containsAll([1.25, 8]));
+  });
+
   testWidgets(
     'modification keeps the existing id, edits attributes and saves',
     (tester) async {
@@ -264,5 +362,35 @@ void main() {
     await tester.tap(find.text('Enregistrer les modifications'));
     await tester.pumpAndSettle();
     expect(result!.attributes, hasLength(1));
+  });
+
+  testWidgets('modification adds missing scale properties to the root node', (
+    tester,
+  ) async {
+    NodeModificationResult? result;
+    await openScreen<NodeModificationResult>(
+      tester,
+      NodeModificationScreen(
+        node: MTGNode(id: 'root'),
+        existingIds: {'root'},
+        scaleProperties: const [
+          ScalePropertyDefinition(name: 'Hauteur', type: MTGAttributeType.Int),
+        ],
+      ),
+      (value) => result = value,
+    );
+
+    expect(find.text('Hauteur *'), findsOneWidget);
+    await tester.tap(find.text('Enregistrer les modifications'));
+    await tester.pump();
+    expect(
+      find.text('Renseignez toutes les propriétés obligatoires.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField).at(1), '12');
+    await tester.tap(find.text('Enregistrer les modifications'));
+    await tester.pumpAndSettle();
+    expect(result!.attributes.values, contains(12));
   });
 }

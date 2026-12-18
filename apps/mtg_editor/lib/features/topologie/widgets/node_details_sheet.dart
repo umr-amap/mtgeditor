@@ -102,6 +102,11 @@ class _NodeDetailsPanelState extends State<NodeDetailsPanel> {
                           'Échelle : ${widget.node.getScale()?.getSymbol() ?? 'non définie'}',
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
+                        if (widget.node.getTypeName() case final typeName?)
+                          Text(
+                            'Type : $typeName',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                       ],
                     ),
                   ),

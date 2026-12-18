@@ -2,6 +2,7 @@ import 'package:backend_mtg/backend_mtg.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mtg_editor/database/app_database.dart';
+import 'package:mtg_editor/features/creation/models/scale_definition.dart';
 
 void main() {
   late AppDatabase database;
@@ -25,7 +26,12 @@ void main() {
             DateTime.utc(2025, 3, 14),
       },
     );
-    final child = MTGNode(id: '1.1', scale: scale, connexion: '+');
+    final child = MTGNode(
+      id: '1.1',
+      typeName: 'Feuille',
+      scale: scale,
+      connexion: '+',
+    );
     root.addDescendant(child, connexion: '+');
     final tree = MTGTree(
       scales: [scale],
@@ -56,6 +62,10 @@ void main() {
     expect(restored, isNotNull);
     expect(restored!.getRoot()!.getDescendants()!.single.getId(), '1.1');
     expect(restored.getRoot()!.getScale()!.getSymbol(), 'P');
+    expect(
+      restored.getRoot()!.getDescendants()!.single.getTypeName(),
+      'Feuille',
+    );
     expect(restored.getDescriptions()!.single.getOperation(), 'decomposition');
     expect(restored.getDescriptions()!.single.getLimite(), 2);
     expect(restored.getRoot()!.getAttributes()!.values, contains(1.75));
@@ -106,4 +116,88 @@ void main() {
     await database.restoreOrganic(entry);
     expect(await database.watchOrganics().first, hasLength(1));
   });
+
+  test('scopes scale definitions globally or to a selected template', () async {
+    final templateId = await database.saveOrganic(
+      name: 'Ficus',
+      mtgTree: MTGTree(),
+    );
+    final globalId = await database.saveScaleDefinition(
+      const MtgScaleDefinition(
+        name: 'Globale',
+        requiredProperties: [],
+        nodeTypes: [],
+      ),
+    );
+    final templateScaleId = await database.saveScaleDefinition(
+      MtgScaleDefinition(
+        templateId: templateId,
+        name: 'Spécifique',
+        requiredProperties: const [
+          ScalePropertyDefinition(name: 'Hauteur', type: MTGAttributeType.Int),
+        ],
+        nodeTypes: const [],
+      ),
+    );
+
+    final global = await database.watchScaleDefinitions().first;
+    final scoped = await database
+        .watchScaleDefinitions(templateId: templateId)
+        .first;
+    expect(global.map((definition) => definition.id), [globalId]);
+    expect(scoped.map((definition) => definition.id), [
+      globalId,
+      templateScaleId,
+    ]);
+    expect(scoped.last.requiredProperties.single.name, 'Hauteur');
+
+    await database.deleteOrganic(templateId);
+    expect(await database.watchScaleDefinitions().first, hasLength(1));
+  });
+
+  test(
+    'updates and deletes a scale definition without changing its scope',
+    () async {
+      final templateId = await database.saveOrganic(
+        name: 'Ficus',
+        mtgTree: MTGTree(),
+      );
+      final id = await database.saveScaleDefinition(
+        MtgScaleDefinition(
+          templateId: templateId,
+          name: 'Avant',
+          requiredProperties: const [],
+          nodeTypes: const [],
+        ),
+      );
+
+      final updatedId = await database.saveScaleDefinition(
+        MtgScaleDefinition(
+          id: id,
+          templateId: templateId,
+          name: 'Après',
+          requiredProperties: const [
+            ScalePropertyDefinition(
+              name: 'Hauteur',
+              type: MTGAttributeType.Int,
+            ),
+          ],
+          nodeTypes: const [],
+        ),
+      );
+      final updated = await database
+          .watchScaleDefinitions(templateId: templateId)
+          .first;
+      expect(updatedId, id);
+      expect(updated.single.name, 'Après');
+      expect(updated.single.templateId, templateId);
+      expect(updated.single.requiredProperties.single.name, 'Hauteur');
+
+      expect(await database.deleteScaleDefinition(id), 1);
+      expect(
+        await database.watchScaleDefinitions(templateId: templateId).first,
+        isEmpty,
+      );
+    },
+  );
 }

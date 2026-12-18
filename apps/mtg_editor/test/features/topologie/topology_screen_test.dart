@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mtg_editor/features/topologie/screens/topology_screen.dart';
 import 'package:mtg_editor/features/topologie/widgets/node_widget.dart';
+import 'package:mtg_editor/features/creation/models/scale_definition.dart';
 
 void main() {
   testWidgets('adds, edits, deletes nodes and invokes save', (tester) async {
@@ -93,6 +94,90 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Topologie MTG'), findsOneWidget);
     expect(find.text('Enregistrer la plante'), findsNothing);
+  });
+
+  testWidgets('applies the selected scale node type to topology nodes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final root = MTGNode(id: 'root');
+    final tree = MTGTree(root: root, nodes: {'root': root});
+    const definition = MtgScaleDefinition(
+      name: 'Échelle personnalisée',
+      requiredProperties: [],
+      nodeTypes: [
+        ScaleNodeTypeDefinition(
+          name: 'Feuille',
+          requiredProperties: [
+            ScalePropertyDefinition(
+              name: 'surface',
+              type: MTGAttributeType.Int,
+            ),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TopologyScreen(tree: tree, scaleDefinition: definition),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(NodeWidget));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajouter'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Feuille'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'leaf');
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(1), '14');
+    await tester.tap(find.widgetWithText(FilledButton, 'Créer le nœud'));
+    await tester.pumpAndSettle();
+
+    final node = root.getDescendants()!.single;
+    expect(node.getTypeName(), 'Feuille');
+    expect(node.getAttributes()!.values.single, 14);
+  });
+
+  testWidgets('requires scale properties on the root before saving', (
+    tester,
+  ) async {
+    final root = MTGNode(id: 'root');
+    var saved = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TopologyScreen(
+          tree: MTGTree(root: root, nodes: {'root': root}),
+          scaleDefinition: const MtgScaleDefinition(
+            name: 'Échelle',
+            requiredProperties: [
+              ScalePropertyDefinition(
+                name: 'Hauteur',
+                type: MTGAttributeType.Int,
+              ),
+            ],
+            nodeTypes: [],
+          ),
+          onSave: () async => saved = true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Enregistrer la plante'));
+    await tester.pumpAndSettle();
+
+    expect(saved, isFalse);
+    expect(
+      find.textContaining('La propriété obligatoire « Hauteur »'),
+      findsOneWidget,
+    );
+    expect(find.text('Modifier'), findsOneWidget);
   });
 
   testWidgets('reports duplicate ids introduced while editing is open', (
