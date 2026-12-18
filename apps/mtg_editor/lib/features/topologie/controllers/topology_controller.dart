@@ -13,8 +13,8 @@ class TopologyController extends ChangeNotifier {
   static const double minimumCanvasHeight = 3000;
 
   final MTGTree tree;
-  String? selectedNodeId;
-  String? selectedRelationChildId;
+  String? selectedNodeInternalId;
+  String? selectedRelationChildInternalId;
   int nodeRevision = 0;
   final Map<String, Offset> positions = {};
 
@@ -35,21 +35,23 @@ class TopologyController extends ChangeNotifier {
   }
 
   MTGNode? get selectedNode {
-    final id = selectedNodeId;
-    if (id == null) return null;
+    final internalId = selectedNodeInternalId;
+    if (internalId == null) return null;
 
     for (final node in nodes) {
-      if (node.getId() == id) return node;
+      if (node.getInternalId() == internalId) return node;
     }
     return null;
   }
 
   MTGNode? get selectedRelationChild {
-    final id = selectedRelationChildId;
-    if (id == null) return null;
+    final internalId = selectedRelationChildInternalId;
+    if (internalId == null) return null;
 
     for (final node in nodes) {
-      if (node.getId() == id && node.getParent() != null) return node;
+      if (node.getInternalId() == internalId && node.getParent() != null) {
+        return node;
+      }
     }
     return null;
   }
@@ -103,9 +105,9 @@ class TopologyController extends ChangeNotifier {
         childLeft += childWidth + horizontalMargin;
       }
 
-      final id = node.getId();
-      if (id != null) {
-        positions[id] = Offset(
+      final internalId = node.getInternalId();
+      if (internalId.isNotEmpty) {
+        positions[internalId] = Offset(
           left + (subtreeWidth - nodeWidth) / 2,
           layoutOrigin.dy - depth * verticalStep,
         );
@@ -136,15 +138,15 @@ class TopologyController extends ChangeNotifier {
   }
 
   void selectNode(MTGNode? node) {
-    selectedNodeId = node?.getId();
-    selectedRelationChildId = null;
+    selectedNodeInternalId = node?.getInternalId();
+    selectedRelationChildInternalId = null;
     notifyListeners();
   }
 
   void selectRelation(MTGNode? child) {
-    selectedNodeId = null;
-    selectedRelationChildId = child != null && child.getParent() != null
-        ? child.getId()
+    selectedNodeInternalId = null;
+    selectedRelationChildInternalId = child != null && child.getParent() != null
+        ? child.getInternalId()
         : null;
     notifyListeners();
   }
@@ -157,8 +159,8 @@ class TopologyController extends ChangeNotifier {
     }
 
     child.setConnexion(connexion);
-    selectedNodeId = null;
-    selectedRelationChildId = child.getId();
+    selectedNodeInternalId = null;
+    selectedRelationChildInternalId = child.getInternalId();
     notifyListeners();
     return true;
   }
@@ -189,17 +191,16 @@ class TopologyController extends ChangeNotifier {
     tree.addMiddleNode(parent, child, node);
     node.setConnexion(parentConnexion);
     child.setConnexion(childConnexion);
-    selectedNodeId = id;
-    selectedRelationChildId = null;
+    selectedNodeInternalId = node.getInternalId();
+    selectedRelationChildInternalId = null;
     layoutNodes();
     notifyListeners();
     return true;
   }
 
   void moveNode(MTGNode node, Offset position) {
-    final id = node.getId();
-    if (id == null) return;
-    positions[id] = _keepInsideCanvas(position);
+    final internalId = node.getInternalId();
+    positions[internalId] = _keepInsideCanvas(position);
     _ensureNoCollisions();
     notifyListeners();
   }
@@ -207,9 +208,9 @@ class TopologyController extends ChangeNotifier {
   void _ensureNoCollisions() {
     final placed = <String, Offset>{};
     for (final node in nodes) {
-      final id = node.getId();
-      final current = id == null ? null : positions[id];
-      if (id == null || current == null) continue;
+      final internalId = node.getInternalId();
+      final current = positions[internalId];
+      if (current == null) continue;
 
       var candidate = current;
       for (final previous in placed.values) {
@@ -225,8 +226,8 @@ class TopologyController extends ChangeNotifier {
           );
         }
       }
-      positions[id] = _keepInsideCanvas(candidate);
-      placed[id] = positions[id]!;
+      positions[internalId] = _keepInsideCanvas(candidate);
+      placed[internalId] = positions[internalId]!;
     }
   }
 
@@ -273,16 +274,6 @@ class TopologyController extends ChangeNotifier {
     }
 
     if (oldId != id) {
-      final nodesById = tree.getNodes();
-      if (nodesById != null && oldId != null) {
-        nodesById.remove(oldId);
-        nodesById[id] = node;
-      }
-      if (oldId != null) {
-        final oldPosition = positions.remove(oldId);
-        if (oldPosition != null) positions[id] = oldPosition;
-      }
-      if (selectedNodeId == oldId) selectedNodeId = id;
       node.setId(id);
     }
 
@@ -295,19 +286,17 @@ class TopologyController extends ChangeNotifier {
   }
 
   void removeNode(MTGNode node) {
-    final id = node.getId();
+    final internalId = node.getInternalId();
 
     tree.supNode(node);
 
-    if (id != null) {
-      positions.remove(id);
+    positions.remove(internalId);
 
-      if (selectedNodeId == id) {
-        selectedNodeId = null;
-      }
-      if (selectedRelationChildId == id) {
-        selectedRelationChildId = null;
-      }
+    if (selectedNodeInternalId == internalId) {
+      selectedNodeInternalId = null;
+    }
+    if (selectedRelationChildInternalId == internalId) {
+      selectedRelationChildInternalId = null;
     }
 
     layoutNodes();

@@ -4,22 +4,22 @@ import 'package:material_ui/material_ui.dart';
 class TopologyPainter extends CustomPainter {
   final List<MTGNode> nodes;
   final Map<String, Offset> positions;
-  final String? selectedRelationChildId;
+  final String? selectedRelationChildInternalId;
 
   const TopologyPainter({
     required this.nodes,
     required this.positions,
-    this.selectedRelationChildId,
+    this.selectedRelationChildInternalId,
   });
 
   MTGNode? relationAt(Offset position, {double tolerance = 12}) {
     for (final node in nodes) {
-      final id = node.getId();
-      final parentId = node.getParent()?.getId();
-      if (id == null || parentId == null) continue;
+      final internalId = node.getInternalId();
+      final parentInternalId = node.getParent()?.getInternalId();
+      if (parentInternalId == null) continue;
 
-      final start = positions[parentId];
-      final end = positions[id];
+      final start = positions[parentInternalId];
+      final end = positions[internalId];
       if (start == null || end == null) continue;
 
       final path = _relationPath(start, end);
@@ -56,15 +56,15 @@ class TopologyPainter extends CustomPainter {
     final colors = nodeColors;
     for (final node in nodes) {
       final parent = node.getParent();
-      final id = node.getId();
-      final parentId = parent?.getId();
-      if (id == null || parentId == null) continue;
+      final internalId = node.getInternalId();
+      final parentInternalId = parent?.getInternalId();
+      if (parentInternalId == null) continue;
 
-      final start = positions[parentId];
-      final end = positions[id];
+      final start = positions[parentInternalId];
+      final end = positions[internalId];
       if (start == null || end == null) continue;
 
-      final selected = id == selectedRelationChildId;
+      final selected = internalId == selectedRelationChildInternalId;
       final relationPaint = Paint()
         ..color = selected
             ? const Color(0xFFEF2929)
@@ -142,5 +142,6 @@ class TopologyPainter extends CustomPainter {
   bool shouldRepaint(covariant TopologyPainter oldDelegate) =>
       oldDelegate.nodes != nodes ||
       oldDelegate.positions != positions ||
-      oldDelegate.selectedRelationChildId != selectedRelationChildId;
+      oldDelegate.selectedRelationChildInternalId !=
+          selectedRelationChildInternalId;
 }

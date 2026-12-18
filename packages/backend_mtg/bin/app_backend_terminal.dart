@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:backend_mtg/backend_mtg.dart';
-import 'package:backend_mtg/src/models/attributes_organic.dart';
 
 void main() => TerminalMtgApp().run();
 
@@ -445,7 +444,6 @@ class TerminalMtgApp {
       stdout.writeln('Cet identifiant existe déjà.');
       return;
     }
-    _tree.getNodes()?.remove(oldId);
     node.setId(newId);
     _tree.addNode(node);
     if (identical(_plant.getMtgTree(0)?.getRoot(), node)) {

@@ -40,6 +40,77 @@ void main() {
     expect(decoded.getRoot()!.getId(), '1');
   });
 
+  test('round-trips distinct nodes that share an MTG id', () {
+    final root = MTGNode(id: 'Internode0');
+    final firstLeaf = MTGNode(id: 'Leaf0');
+    final secondLeaf = MTGNode(id: 'Leaf0');
+    root
+      ..addDescendant(firstLeaf, connexion: '+')
+      ..addDescendant(secondLeaf, connexion: '<');
+    final tree = MTGTree(
+      root: root,
+      nodes: {
+        root.getInternalId(): root,
+        firstLeaf.getInternalId(): firstLeaf,
+        secondLeaf.getInternalId(): secondLeaf,
+      },
+    );
+
+    final decoded = converter.fromSql(converter.toSql(tree));
+    final leaves = decoded.getNodesById('Leaf0');
+
+    expect(decoded.getNodes(), hasLength(3));
+    expect(leaves, hasLength(2));
+    expect(leaves[0].getInternalId(), isNot(leaves[1].getInternalId()));
+    expect(leaves.map((node) => node.getParent()!.getId()), [
+      'Internode0',
+      'Internode0',
+    ]);
+  });
+
+  test('restores duplicate MTG ids from a legacy payload', () {
+    final encoded = jsonEncode(
+      document(
+        root: 'parent',
+        nodeIndex: {'Internode0': 'parent', 'Leaf0': 'second-leaf'},
+        nodes: [
+          {
+            'key': 'parent',
+            'id': 'Internode0',
+            'scale': null,
+            'connection': null,
+            'parent': null,
+            'children': ['first-leaf', 'second-leaf'],
+            'attributes': null,
+          },
+          {
+            'key': 'first-leaf',
+            'id': 'Leaf0',
+            'scale': null,
+            'connection': '+',
+            'parent': 'parent',
+            'children': [],
+            'attributes': null,
+          },
+          {
+            'key': 'second-leaf',
+            'id': 'Leaf0',
+            'scale': null,
+            'connection': '<',
+            'parent': 'parent',
+            'children': [],
+            'attributes': null,
+          },
+        ],
+      ),
+    );
+
+    final tree = MtgTreeCodec.decode(encoded);
+
+    expect(tree.getNodesById('Leaf0'), hasLength(2));
+    expect(tree.getNodes()!.values.toSet(), hasLength(3));
+  });
+
   test('codec restores links represented by parent references', () {
     final encoded = jsonEncode(
       document(

@@ -116,7 +116,7 @@ void main() {
     await tester.pump();
     final firstDuplicate = MTGNode(id: '1.1');
     root.addDescendant(firstDuplicate);
-    tree.getNodes()!['1.1'] = firstDuplicate;
+    tree.getNodes()![firstDuplicate.getInternalId()] = firstDuplicate;
     await tester.tap(find.text('Créer le nœud'));
     await tester.pumpAndSettle();
     expect(find.text('Cet identifiant existe déjà.'), findsOneWidget);
@@ -129,7 +129,7 @@ void main() {
     await tester.pump();
     final secondDuplicate = MTGNode(id: '1.2');
     root.addDescendant(secondDuplicate);
-    tree.getNodes()!['1.2'] = secondDuplicate;
+    tree.getNodes()![secondDuplicate.getInternalId()] = secondDuplicate;
     await tester.tap(find.text('Enregistrer les modifications'));
     await tester.pumpAndSettle();
     expect(find.text('Cet identifiant existe déjà.'), findsOneWidget);

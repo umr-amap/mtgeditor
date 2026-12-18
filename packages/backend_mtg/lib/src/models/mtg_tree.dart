@@ -22,7 +22,7 @@ class MTGTree {
       DateTime? dateCreation}) {
     this._scales = scales;
     this._root = root;
-    this._nodes = nodes;
+    this._nodes = _indexByInternalId(nodes);
     this._descriptions = description;
     this._dateModification = dateModification;
     this._dateCreation = dateCreation;
@@ -42,11 +42,28 @@ class MTGTree {
   /// Définit le nœud racine de l'arbre.
   setRoot(MTGNode? value) => this._root = value;
 
-  /// Renvoie l'index des nœuds, associant chaque identifiant à son nœud.
+  /// Renvoie l'index des nœuds, associant chaque identifiant interne à son nœud.
   Map<String, MTGNode>? getNodes() => this._nodes;
 
-  /// Remplace l'index des nœuds.
-  setNodes(Map<String, MTGNode>? value) => this._nodes = value;
+  /// Remplace l'index des nœuds en utilisant leurs identifiants internes.
+  setNodes(Map<String, MTGNode>? value) =>
+      this._nodes = _indexByInternalId(value);
+
+  static Map<String, MTGNode>? _indexByInternalId(
+    Map<String, MTGNode>? nodes,
+  ) {
+    if (nodes == null) return null;
+    final indexedNodes = <String, MTGNode>{};
+    for (final node in nodes.values) {
+      final internalId = node.getInternalId();
+      final previous = indexedNodes[internalId];
+      if (previous != null && !identical(previous, node)) {
+        throw StateError('MTG node internal ids must be unique.');
+      }
+      indexedNodes[internalId] = node;
+    }
+    return indexedNodes;
+  }
 
   /// Renvoie les descriptions des relations entre échelles.
   List<MTGDescription>? getDescriptions() => this._descriptions;
@@ -103,13 +120,15 @@ class MTGTree {
     });
   }
 
-  /// Ajoute [node] à l'index global s'il possède un identifiant.
+  /// Ajoute [node] à l'index global sous son identifiant interne.
   void addNode(MTGNode node) {
-    final id = node.getId();
-    if (id != null) {
-      this._nodes ??= {};
-      this._nodes![id] = node;
+    this._nodes ??= {};
+    final internalId = node.getInternalId();
+    final previous = _nodes![internalId];
+    if (previous != null && !identical(previous, node)) {
+      throw StateError('MTG node internal ids must be unique.');
     }
+    _nodes![internalId] = node;
   }
 
   /// Rattache [node] à [parent], ou en fait la racine si aucune racine n'existe,
@@ -137,13 +156,11 @@ class MTGTree {
 
     node.getParent()?.supDescendant(node);
 
-    if (_root?.getId() == node.getId()) {
+    if (identical(_root, node)) {
       _root = null;
     }
 
-    if (node.getId() != null) {
-      _nodes?.remove(node.getId());
-    }
+    _nodes?.remove(node.getInternalId());
   }
 
   /// Recherche puis supprime le nœud d'identifiant [id], s'il existe.
@@ -154,14 +171,37 @@ class MTGTree {
     }
   }
 
-  /// Renvoie le nœud associé à [id], ou `null` s'il est absent de l'index.
-  MTGNode? getNodeById(String id) {
-    return this._nodes?[id];
+  /// Supprime le nœud d'identifiant interne [internalId], s'il existe.
+  void supNodeByInternalId(String internalId) {
+    final node = getNodeByInternalId(internalId);
+    if (node != null) supNode(node);
   }
 
-  /// Recherche dans l'index le nœud ayant le même identifiant que [node].
+  /// Renvoie le dernier indexé parmi les nœuds portant l'identifiant MTG [id].
+  MTGNode? getNodeById(String id) {
+    final indexedNodes = _nodes?.values;
+    if (indexedNodes == null) return null;
+    for (final node in indexedNodes.toList().reversed) {
+      if (node.getId() == id) return node;
+    }
+    return null;
+  }
+
+  /// Renvoie tous les nœuds portant l'identifiant MTG [id].
+  List<MTGNode> getNodesById(String id) {
+    return (_nodes?.values ?? const <MTGNode>[])
+        .where((node) => node.getId() == id)
+        .toList();
+  }
+
+  /// Renvoie le nœud associé à [internalId], ou `null` s'il est absent.
+  MTGNode? getNodeByInternalId(String internalId) {
+    return _nodes?[internalId];
+  }
+
+  /// Recherche dans l'index le nœud ayant le même identifiant interne.
   MTGNode? getNode(MTGNode node) {
-    return this._nodes?[node.getId()!];
+    return _nodes?[node.getInternalId()];
   }
 
   /// Insère [newNode] entre [nodeParent] et son enfant direct [nodeEnfant].
@@ -220,9 +260,6 @@ class MTGTree {
       ..setParent(null)
       ..setDescendants(null);
 
-    final id = delNode.getId();
-    if (id != null) {
-      _nodes?.remove(id);
-    }
+    _nodes?.remove(delNode.getInternalId());
   }
 }

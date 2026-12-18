@@ -56,20 +56,23 @@ void main() {
       expect(root.isLeaf(), isFalse);
     });
 
-    test('adds descendants and removes all descendants with the same id', () {
+    test('removes only the specified descendant when ids repeat', () {
       final node = MTGNode();
       final child = MTGNode(id: 'child');
+      final duplicateChild = MTGNode(id: 'child');
       node.addDescendant(child);
 
       expect(node.getDescendants(), [child]);
 
-      node.addDescendant(MTGNode(id: 'child'));
+      node.addDescendant(duplicateChild);
       node.addDescendant(MTGNode(id: 'other'));
       node.supDescendant(child);
 
       expect(node.getDescendants()!.map((descendant) => descendant.getId()), [
+        'child',
         'other',
       ]);
+      expect(node.getDescendants()![0], same(duplicateChild));
     });
 
     test('removing a descendant is safe when the list is null', () {

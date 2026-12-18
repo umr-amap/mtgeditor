@@ -191,8 +191,9 @@ class _TopologyScreenState extends State<TopologyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rootId = widget.tree.getRoot()?.getId();
-    if (rootId != null && !_controller.positions.containsKey(rootId)) {
+    final rootInternalId = widget.tree.getRoot()?.getInternalId();
+    if (rootInternalId != null &&
+        !_controller.positions.containsKey(rootInternalId)) {
       _controller.layoutNodes();
     }
 
@@ -220,7 +221,7 @@ class _TopologyScreenState extends State<TopologyScreen> {
                           if (selected != null)
                             Positioned.fill(
                               child: NodeDetailsPanel(
-                                key: ValueKey(selected.getId()),
+                                key: ValueKey(selected.getInternalId()),
                                 node: selected,
                                 revision: _controller.nodeRevision,
                                 onClose: () => _controller.selectNode(null),

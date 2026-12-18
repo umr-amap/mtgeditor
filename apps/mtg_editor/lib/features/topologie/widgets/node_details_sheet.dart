@@ -29,7 +29,7 @@ class _NodeDetailsPanelState extends State<NodeDetailsPanel> {
   @override
   void didUpdateWidget(covariant NodeDetailsPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.node.getId() == widget.node.getId() &&
+    if (oldWidget.node.getInternalId() == widget.node.getInternalId() &&
         oldWidget.revision == widget.revision) {
       return;
     }
