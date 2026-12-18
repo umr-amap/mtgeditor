@@ -6,19 +6,26 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     git \
     unzip \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --shell /bin/bash flutter \
+    && mkdir /workspace \
+    && chown flutter:flutter /workspace
 
 # Clonage direct du SDK officiel Flutter (garantit Dart >= 3.13.5)
 RUN git clone --depth 1 --branch 3.47.7 https://github.com/flutter/flutter.git /opt/flutter \
     || git clone --depth 1 --branch stable https://github.com/flutter/flutter.git /opt/flutter
 
+RUN chown -R flutter:flutter /opt/flutter
+
+USER flutter
+ENV HOME="/home/flutter"
 ENV PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 # Préchargement uniquement du moteur Web (évite de télécharger Android/iOS)
 RUN flutter config --no-analytics --enable-web && flutter precache --web
 
 WORKDIR /workspace
-COPY . .
+COPY --chown=flutter:flutter . .
 
 WORKDIR /workspace/apps/mtg_editor
 RUN flutter pub get
