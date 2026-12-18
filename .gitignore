@@ -20,6 +20,9 @@ apps/mtg_editor/lib/features/*
 !apps/mtg_editor/lib/features/addon/
 apps/mtg_editor/lib/features/addon/*
 !apps/mtg_editor/lib/features/addon/notification_toast.dart
+!apps/mtg_editor/lib/database/
+apps/mtg_editor/lib/database/*
+!apps/mtg_editor/lib/database/organic_data_converter.dart
 # --- Fichiers système & IDE ---
 .DS_Store
 .AppleDouble

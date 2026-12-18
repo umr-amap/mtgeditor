@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:backend_mtg/backend_mtg.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,5 +107,48 @@ void main() {
     await database.deleteOrganic(id);
     await database.restoreOrganic(entry);
     expect(await database.watchOrganics().first, hasLength(1));
+  });
+
+  test('persists and restores the organic payload', () async {
+    final imageData = Uint8List.fromList([0, 1, 2, 255]);
+    final observedAt = DateTime.utc(2025, 3, 14);
+    final tree = MTGTree(root: MTGNode(id: '1'));
+    final organic = Organic(
+      'Ficus',
+      2.35,
+      48.86,
+      ['ficus.jpg'],
+      [tree],
+      {
+        'observedAt': AttributesOrganic(
+          'observedAt',
+          'Observed at',
+          'Observation date',
+          value: observedAt,
+          type: MTGAttributeType.Date,
+        ),
+      },
+      imagesData: [imageData],
+    );
+
+    final id = await database.saveOrganic(
+      name: 'Ficus',
+      mtgTree: tree,
+      organicData: organic,
+    );
+
+    final restored = await database.loadOrganicData(id);
+
+    expect(restored!.getTag(), 'Ficus');
+    expect(restored.getLongitude(), 2.35);
+    expect(restored.getLatitude(), 48.86);
+    expect(restored.getImagesUrls(), ['ficus.jpg']);
+    expect(restored.getImagesData()!.single, imageData);
+    expect(restored.getMtgTrees()!.single.getRoot()!.getId(), '1');
+    expect(restored.getAttribute('observedAt')!.getValue(), observedAt);
+    expect(
+      restored.getAttribute('observedAt')!.getType(),
+      MTGAttributeType.Date,
+    );
   });
 }
