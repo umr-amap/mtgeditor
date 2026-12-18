@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:backend_mtg/backend_mtg.dart';
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mtg_editor/database/app_database.dart';
@@ -198,6 +201,61 @@ void main() {
         await database.watchScaleDefinitions(templateId: templateId).first,
         isEmpty,
       );
+    },
+  );
+
+  test(
+    'upgrades a version 2 database without deleting existing data',
+    () async {
+      await database.close();
+      final directory = await Directory.systemTemp.createTemp('mtg-migration-');
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/legacy.sqlite');
+      final legacyDatabase = _VersionTwoDatabase(NativeDatabase(file));
+      await legacyDatabase.saveOrganic(
+        name: 'Ficus existant',
+        mtgTree: MTGTree(),
+      );
+      await legacyDatabase.close();
+
+      database = AppDatabase.forTesting(NativeDatabase(file));
+
+      final existingPlants = await database.watchOrganics().first;
+      expect(existingPlants.map((plant) => plant.name), ['Ficus existant']);
+
+      final scaleId = await database.saveScaleDefinition(
+        const MtgScaleDefinition(
+          name: 'Nouvelle échelle',
+          requiredProperties: [],
+          nodeTypes: [],
+        ),
+      );
+      final columns = await database
+          .customSelect('PRAGMA table_info("scale_definitions")')
+          .get();
+      expect(
+        columns.map((column) => column.read<String>('name')),
+        containsAll(['id', 'template_id', 'definition']),
+      );
+      expect((await database.watchScaleDefinitions().first).single.id, scaleId);
+    },
+  );
+}
+
+class _VersionTwoDatabase extends AppDatabase {
+  _VersionTwoDatabase(super.executor) : super.forTesting();
+
+  @override
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (migrator) async {
+      await migrator.createTable(organics);
+      await migrator.createTable(organicPayloads);
+    },
+    beforeOpen: (_) async {
+      await customStatement('PRAGMA foreign_keys = ON');
     },
   );
 }

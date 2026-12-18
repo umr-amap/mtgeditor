@@ -17,13 +17,19 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (migrator, from, to) async {
-      if (from < 2) {
-        await migrator.createTable(scaleDefinitions);
+      if (to >= 3) {
+        final table = await customSelect(
+          "SELECT name FROM sqlite_master "
+          "WHERE type = 'table' AND name = 'scale_definitions'",
+        ).get();
+        if (table.isEmpty) {
+          await migrator.createTable(scaleDefinitions);
+        }
       }
     },
     beforeOpen: (_) async {
