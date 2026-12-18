@@ -14,7 +14,13 @@ void main() {
     root.addDescendant(right);
     return MTGTree(
       root: root,
-      nodes: indexed ? {'1': root, '1.1': left, '1.2': right} : null,
+      nodes: indexed
+          ? {
+              root.getInternalId(): root,
+              left.getInternalId(): left,
+              right.getInternalId(): right,
+            }
+          : null,
     );
   }
 
@@ -46,26 +52,73 @@ void main() {
     addTearDown(controller.dispose);
 
     controller.layoutNodes(origin: const Offset(-1000, -1000));
-    expect(controller.positions.keys, containsAll(['1', '1.1', '1.2']));
-    expect(controller.positions['1']!.dx, lessThan(0));
-    expect(controller.positions['1']!.dy, lessThan(0));
+    final root = tree.getRoot()!;
+    final left = root.getDescendants()![0];
+    final right = root.getDescendants()![1];
+    expect(
+      controller.positions.keys,
+      containsAll([
+        root.getInternalId(),
+        left.getInternalId(),
+        right.getInternalId(),
+      ]),
+    );
+    expect(controller.positions[root.getInternalId()]!.dx, lessThan(0));
+    expect(controller.positions[root.getInternalId()]!.dy, lessThan(0));
 
-    final child = tree.getNodes()!['1.1']!;
+    final child = tree.getNodeById('1.1')!;
     controller.moveNode(child, const Offset(-20, 200));
     expect(
-      controller.positions['1.1']!.dx,
+      controller.positions[child.getInternalId()]!.dx,
       greaterThanOrEqualTo(TopologyController.canvasPadding),
     );
 
-    controller.positions['1'] = const Offset(200, 200);
-    controller.positions['1.1'] = const Offset(200, 200);
-    controller.positions['1.2'] = const Offset(200, 200);
-    controller.moveNode(tree.getRoot()!, const Offset(200, 200));
-    expect(controller.positions['1.1']!.dx, greaterThan(200));
+    controller.positions[root.getInternalId()] = const Offset(200, 200);
+    controller.positions[left.getInternalId()] = const Offset(200, 200);
+    controller.positions[right.getInternalId()] = const Offset(200, 200);
+    controller.moveNode(root, const Offset(200, 200));
+    expect(controller.positions[left.getInternalId()]!.dx, greaterThan(200));
     expect(
-      controller.positions['1.2']!.dx,
-      greaterThan(controller.positions['1.1']!.dx),
+      controller.positions[right.getInternalId()]!.dx,
+      greaterThan(controller.positions[left.getInternalId()]!.dx),
     );
+  });
+
+  test('positions and selects nodes with duplicate MTG ids independently', () {
+    final root = MTGNode(id: 'Scene0');
+    final firstParent = MTGNode(id: 'Internode0');
+    final secondParent = MTGNode(id: 'Internode1');
+    final firstLeaf = MTGNode(id: 'Leaf0');
+    final secondLeaf = MTGNode(id: 'Leaf0');
+    root
+      ..addDescendant(firstParent)
+      ..addDescendant(secondParent);
+    firstParent.addDescendant(firstLeaf);
+    secondParent.addDescendant(secondLeaf);
+    final tree = MTGTree(
+      root: root,
+      nodes: {
+        for (final node in [
+          root,
+          firstParent,
+          secondParent,
+          firstLeaf,
+          secondLeaf,
+        ])
+          node.getInternalId(): node,
+      },
+    );
+    final controller = TopologyController(tree: tree)..layoutNodes();
+    addTearDown(controller.dispose);
+
+    expect(controller.positions, hasLength(5));
+    expect(
+      controller.positions[firstLeaf.getInternalId()],
+      isNot(controller.positions[secondLeaf.getInternalId()]),
+    );
+
+    controller.selectNode(secondLeaf);
+    expect(controller.selectedNode, same(secondLeaf));
   });
 
   test('selection notifies listeners and resolves ids from the tree', () {
@@ -75,7 +128,7 @@ void main() {
     var notifications = 0;
     controller.addListener(() => notifications++);
 
-    final child = tree.getNodes()!['1.1']!;
+    final child = tree.getNodeById('1.1')!;
     controller.selectNode(child);
     expect(controller.selectedNode, same(child));
     controller.selectNode(null);
@@ -90,7 +143,7 @@ void main() {
     final controller = TopologyController(tree: tree);
     addTearDown(controller.dispose);
     final root = tree.getRoot()!;
-    final child = tree.getNodes()!['1.1']!;
+    final child = tree.getNodeById('1.1')!;
     final attribute = MTGAttribute(
       name: 'height',
       type: MTGAttributeType.double,
@@ -117,7 +170,7 @@ void main() {
 
     controller.layoutNodes();
     controller.selectNode(child);
-    final oldPosition = controller.positions['1.1'];
+    final oldPosition = controller.positions[child.getInternalId()];
     expect(
       controller.updateNode(
         node: child,
@@ -130,9 +183,9 @@ void main() {
     expect(child.getId(), '1.3');
     expect(child.getConnexion(), '<');
     expect(child.getAttributes(), {attribute: 1.75});
-    expect(tree.getNodes()!['1.3'], same(child));
-    expect(tree.getNodes()!.containsKey('1.1'), isFalse);
-    expect(controller.selectedNodeId, '1.3');
+    expect(tree.getNodeByInternalId(child.getInternalId()), same(child));
+    expect(tree.getNodes()!.containsKey(child.getInternalId()), isTrue);
+    expect(controller.selectedNodeInternalId, child.getInternalId());
     expect(controller.nodeRevision, 1);
     expect(oldPosition, isNotNull);
 
@@ -160,23 +213,23 @@ void main() {
       isTrue,
     );
     expect(child.getId(), 'renamed');
-    expect(controller.selectedNodeId, 'renamed');
-    expect(controller.positions.containsKey('renamed'), isTrue);
+    expect(controller.selectedNodeInternalId, child.getInternalId());
+    expect(controller.positions.containsKey(child.getInternalId()), isTrue);
   });
 
   test('removes a selected subtree and clears its positions', () {
     final tree = makeTree();
     final controller = TopologyController(tree: tree);
     addTearDown(controller.dispose);
-    final child = tree.getNodes()!['1.1']!;
+    final child = tree.getNodeById('1.1')!;
 
     controller.layoutNodes();
     controller.selectNode(child);
     controller.removeNode(child);
 
-    expect(controller.selectedNodeId, isNull);
-    expect(controller.positions.containsKey('1.1'), isFalse);
-    expect(tree.getNodes()!.containsKey('1.1'), isFalse);
+    expect(controller.selectedNodeInternalId, isNull);
+    expect(controller.positions.containsKey(child.getInternalId()), isFalse);
+    expect(tree.getNodes()!.containsKey(child.getInternalId()), isFalse);
     expect(tree.getRoot()!.getDescendants(), hasLength(1));
   });
 

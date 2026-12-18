@@ -37,6 +37,7 @@ class MtgTreeCodec {
 
       return {
         'key': nodeKeys[node],
+        'internalId': node.getInternalId(),
         'id': node.getId(),
         'scale': _findScaleIndex(scales, node.getScale()),
         'connection': node.getConnexion(),
@@ -71,7 +72,7 @@ class MtgTreeCodec {
           )
           .toList(),
       'nodeIndex': (tree.getNodes() ?? const <String, MTGNode>{}).map(
-        (id, node) => MapEntry(id, nodeKeys[node]),
+        (internalId, node) => MapEntry(internalId, nodeKeys[node]),
       ),
       'nodes': nodeData,
     });
@@ -106,11 +107,22 @@ class MtgTreeCodec {
 
     final nodeData = _asList(decoded['nodes'], 'nodes');
     final nodesByKey = <String, MTGNode>{};
+    final internalIds = <String>{};
     for (final value in nodeData) {
       final data = _asMap(value, 'node');
       final key = data['key'];
       if (key is! String || nodesByKey.containsKey(key)) {
         throw const FormatException('Invalid or duplicate MTG node key.');
+      }
+      final rawInternalId = data['internalId'];
+      if (rawInternalId != null && rawInternalId is! String) {
+        throw const FormatException('Invalid MTG node internal id.');
+      }
+      final internalId = rawInternalId as String? ?? key;
+      if (internalId.isEmpty || !internalIds.add(internalId)) {
+        throw const FormatException(
+          'Invalid or duplicate MTG node internal id.',
+        );
       }
 
       final scaleIndex = data['scale'];
@@ -147,6 +159,7 @@ class MtgTreeCodec {
       }
 
       nodesByKey[key] = MTGNode(
+        internalId: internalId,
         id: data['id'] as String?,
         scale: scaleIndex == null ? null : scales[scaleIndex as int],
         connexion: data['connection'] as String?,
@@ -181,14 +194,15 @@ class MtgTreeCodec {
     }
 
     final rawNodeIndex = _asMap(decoded['nodeIndex'], 'nodeIndex');
-    final nodeIndex = <String, MTGNode>{};
     for (final entry in rawNodeIndex.entries) {
       final key = entry.value;
       if (key is! String || !nodesByKey.containsKey(key)) {
         throw const FormatException('Invalid MTG node index reference.');
       }
-      nodeIndex[entry.key] = nodesByKey[key]!;
     }
+    final nodeIndex = {
+      for (final node in nodesByKey.values) node.getInternalId(): node,
+    };
 
     final rootKey = decoded['root'];
     if (rootKey != null &&

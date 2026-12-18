@@ -25,7 +25,7 @@ void main() {
 
       expect(tree.getScales(), [scale]);
       expect(tree.getRoot(), same(root));
-      expect(tree.getNodes(), {'node': node});
+      expect(tree.getNodes(), {node.getInternalId(): node});
       expect(tree.getDescriptions(), [description]);
       expect(tree.getDateCreation(), dateCreation);
       expect(tree.getDateModification(), dateModification);
@@ -46,7 +46,7 @@ void main() {
 
       expect(tree.getScales(), [newScale]);
       expect(tree.getRoot(), same(newRoot));
-      expect(tree.getNodes(), {'new-node': newNode});
+      expect(tree.getNodes(), {newNode.getInternalId(): newNode});
       expect(tree.getDescriptions(), [newDescription]);
       expect(tree.getDateCreation(), newDateCreation);
       expect(tree.getDateModification(), newDateModification);
@@ -103,20 +103,52 @@ void main() {
       expect(tree.getDescriptions(), [differentParent, differentOperation]);
     });
 
-    test('indexes nodes by id and removes them by id', () {
+    test('indexes nodes internally and finds them by MTG id', () {
       final tree = MTGTree();
       final node = MTGNode(id: 'n1');
       tree.addNode(node);
 
       expect(tree.getNodeById('n1'), same(node));
+      expect(tree.getNodeByInternalId(node.getInternalId()), same(node));
       expect(tree.getNode(node), same(node));
 
       final replacement = MTGNode(id: 'n1');
       tree.addNode(replacement);
       expect(tree.getNodeById('n1'), same(replacement));
+      expect(tree.getNodesById('n1'), [node, replacement]);
 
       tree.supNode(node);
-      expect(tree.getNodeById('n1'), isNull);
+      expect(tree.getNodeById('n1'), same(replacement));
+      expect(tree.getNodeByInternalId(node.getInternalId()), isNull);
+    });
+
+    test('keeps nodes with repeated MTG ids separately indexed', () {
+      final parent = MTGNode(id: 'Internode0');
+      final firstLeaf = MTGNode(id: 'Leaf0');
+      final secondLeaf = MTGNode(id: 'Leaf0');
+      parent
+        ..addDescendant(firstLeaf)
+        ..addDescendant(secondLeaf);
+      final tree = MTGTree(
+        root: parent,
+        nodes: {
+          parent.getInternalId(): parent,
+          firstLeaf.getInternalId(): firstLeaf,
+          secondLeaf.getInternalId(): secondLeaf,
+        },
+      );
+
+      expect(tree.getNodes(), hasLength(3));
+      expect(tree.getNodesById('Leaf0'), [firstLeaf, secondLeaf]);
+      expect(
+        firstLeaf.getInternalId(),
+        isNot(secondLeaf.getInternalId()),
+      );
+
+      tree.supNode(firstLeaf);
+
+      expect(parent.getDescendants(), [secondLeaf]);
+      expect(tree.getNodesById('Leaf0'), [secondLeaf]);
     });
 
     test('returns null for an unknown node id', () {
@@ -231,7 +263,8 @@ void main() {
       expect(tree.getNodeById('middle'), same(middle));
     });
 
-    test('rejects inserting a node when the child is not attached to parent', () {
+    test('rejects inserting a node when the child is not attached to parent',
+        () {
       final tree = MTGTree();
       final parent = MTGNode(id: 'parent');
       final child = MTGNode(id: 'child');

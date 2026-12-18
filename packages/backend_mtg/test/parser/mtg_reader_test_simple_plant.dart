@@ -82,6 +82,7 @@ void main() {
           'Leaf0',
         ],
       );
+      expect(nodes[4].getInternalId(), isNot(nodes[6].getInternalId()));
       expect(
         nodes.map((node) => node.getConnexion()).toList(),
         ['/', '/', '/', '/', '+', '<', '+'],

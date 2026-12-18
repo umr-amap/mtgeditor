@@ -180,7 +180,7 @@ class _TabBarState extends State<TabBarScreen> {
     }
 
     final root = nodes.first;
-    final nodesById = <String, MTGNode>{};
+    final nodesByInternalId = <String, MTGNode>{};
     for (final node in nodes) {
       final id = node.getId();
       if (id == null || id.trim().isEmpty) {
@@ -188,7 +188,7 @@ class _TabBarState extends State<TabBarScreen> {
           'Un nœud MTG ne possède pas d’identifiant.',
         );
       }
-      nodesById[id] = node;
+      nodesByInternalId[node.getInternalId()] = node;
     }
 
     for (final node in nodes.skip(1)) {
@@ -203,7 +203,7 @@ class _TabBarState extends State<TabBarScreen> {
     return MTGTree(
       scales: parsedData['classes'] as List<MTGScale>,
       root: root,
-      nodes: nodesById,
+      nodes: nodesByInternalId,
       description: parsedData['description'] as List<MTGDescription>,
     );
   }
@@ -287,7 +287,7 @@ class _TabBarState extends State<TabBarScreen> {
                         );
                         _tree
                           ..setRoot(root)
-                          ..setNodes({root.getId()!: root});
+                          ..setNodes({root.getInternalId(): root});
                       }
                       _goToNextTab();
                     },

@@ -21,6 +21,7 @@ void main() {
           body: NodeWidget(
             node: node,
             selected: true,
+            color: Colors.blue,
             onTap: () => tapped = true,
           ),
         ),
@@ -37,7 +38,12 @@ void main() {
   ) async {
     Widget buildNode(MTGNode node) => MaterialApp(
       home: Scaffold(
-        body: NodeWidget(node: node, selected: false, onTap: () {}),
+        body: NodeWidget(
+          node: node,
+          selected: false,
+          color: Colors.blue,
+          onTap: () {},
+        ),
       ),
     );
 
@@ -206,8 +212,8 @@ void main() {
     final child = MTGNode(id: '1.1', connexion: '+');
     root.addDescendant(child);
     final positions = {
-      '1': const Offset(100, 100),
-      '1.1': const Offset(100, 300),
+      root.getInternalId(): const Offset(100, 100),
+      child.getInternalId(): const Offset(100, 300),
     };
     final nodes = [root, child];
     final painter = TopologyPainter(nodes: nodes, positions: positions);
@@ -229,7 +235,10 @@ void main() {
     );
     expect(
       painter.shouldRepaint(
-        TopologyPainter(nodes: nodes, positions: {'1': Offset.zero}),
+        TopologyPainter(
+          nodes: nodes,
+          positions: {root.getInternalId(): Offset.zero},
+        ),
       ),
       isTrue,
     );
@@ -246,7 +255,7 @@ void main() {
     final recorder = ui.PictureRecorder();
     TopologyPainter(
       nodes: [rootWithoutId, childWithoutParentId, root, child],
-      positions: {'root': Offset.zero},
+      positions: {root.getInternalId(): Offset.zero},
     ).paint(ui.Canvas(recorder), const Size(200, 200));
     recorder.endRecording().dispose();
   });

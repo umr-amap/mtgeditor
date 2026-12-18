@@ -26,7 +26,8 @@ class TopologyCanvas extends StatelessWidget {
         final painter = TopologyPainter(
           nodes: nodes,
           positions: controller.positions,
-          selectedRelationChildId: controller.selectedRelationChildId,
+          selectedRelationChildInternalId:
+              controller.selectedRelationChildInternalId,
         );
         final nodeColors = painter.nodeColors;
         return InteractiveViewer(
@@ -52,62 +53,66 @@ class TopologyCanvas extends StatelessWidget {
                   ),
                 ),
                 for (final child in nodes)
-                  if (child.getParent()?.getId() case final parentId?)
-                    if (child.getId() case final childId?)
-                      if (controller.positions[parentId]
-                          case final parentPosition?)
-                        if (controller.positions[childId]
-                            case final childPosition?)
-                          Positioned(
-                            left: childPosition.dx + 45,
-                            top:
-                                (parentPosition.dy + childPosition.dy + 76) /
-                                    2 -
-                                18,
-                            child: Material(
-                              color: Colors.white,
+                  if (child.getParent()?.getInternalId()
+                      case final parentInternalId?)
+                    if (controller.positions[parentInternalId]
+                        case final parentPosition?)
+                      if (controller.positions[child.getInternalId()]
+                          case final childPosition?)
+                        Positioned(
+                          left: childPosition.dx + 45,
+                          top:
+                              (parentPosition.dy + childPosition.dy + 76) / 2 -
+                              18,
+                          child: Material(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            child: InkWell(
                               borderRadius: BorderRadius.circular(12),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(12),
-                                onTap: () => onRelationTap(child),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  child: Text(
-                                    child.getConnexion() ?? '',
-                                    style: TextStyle(
-                                      color:
-                                          controller.selectedRelationChildId ==
-                                              childId
-                                          ? const Color(0xFFEF2929)
-                                          : const Color(0xFF475467),
-                                      fontSize: 12,
-                                      fontWeight:
-                                          controller.selectedRelationChildId ==
-                                              childId
-                                          ? FontWeight.bold
-                                          : FontWeight.normal,
-                                    ),
+                              onTap: () => onRelationTap(child),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                child: Text(
+                                  child.getConnexion() ?? '',
+                                  style: TextStyle(
+                                    color:
+                                        controller
+                                                .selectedRelationChildInternalId ==
+                                            child.getInternalId()
+                                        ? const Color(0xFFEF2929)
+                                        : const Color(0xFF475467),
+                                    fontSize: 12,
+                                    fontWeight:
+                                        controller
+                                                .selectedRelationChildInternalId ==
+                                            child.getInternalId()
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                for (final node in nodes)
-                  if (node.getId() != null)
-                    if (controller.positions[node.getId()] case final position?)
-                      Positioned(
-                        left: position.dx,
-                        top: position.dy,
-                        child: NodeWidget(
-                          node: node,
-                          selected: controller.selectedNodeId == node.getId(),
-                          color: nodeColors[node] ?? const Color(0xFF222222),
-                          onTap: () => onNodeTap(node),
                         ),
+                for (final node in nodes)
+                  if (controller.positions[node.getInternalId()]
+                      case final position?)
+                    Positioned(
+                      left: position.dx,
+                      top: position.dy,
+                      child: NodeWidget(
+                        key: ValueKey(node.getInternalId()),
+                        node: node,
+                        selected:
+                            controller.selectedNodeInternalId ==
+                            node.getInternalId(),
+                        color: nodeColors[node] ?? const Color(0xFF222222),
+                        onTap: () => onNodeTap(node),
                       ),
+                    ),
               ],
             ),
           ),
